@@ -51,7 +51,9 @@ class PMLazyCatalogResultSerializer(LazyCatalogResultSerializer):
         for brain in batch:
             try:
                 obj = use_obj_serializer and brain.getObject() or brain
-            except AttributeError:
+            except (AttributeError, KeyError):
+                # Zope 5 raises KeyError (no longer AttributeError) when
+                # waking a brain which object does not exist anymore
                 # Guard in case the brain returned refers to an object that doesn't
                 # exists because it failed to uncatalog itself or the catalog has
                 # stale cataloged objects for some reason

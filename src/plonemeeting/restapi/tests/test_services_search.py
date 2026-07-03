@@ -8,9 +8,9 @@ from plonemeeting.restapi.config import CONFIG_ID_NOT_FOUND_ERROR
 from plonemeeting.restapi.tests.base import BaseTestCase
 from plonemeeting.restapi.utils import IN_NAME_OF_UNAUTHORIZED
 from plonemeeting.restapi.utils import IN_NAME_OF_USER_NOT_FOUND
-from Products.PloneMeeting.MeetingItem import MeetingItem
-from Products.PloneMeeting.tests.PloneMeetingTestCase import DEFAULT_USER_PASSWORD
-from Products.PloneMeeting.tests.PloneMeetingTestCase import IMG_BASE64_DATA
+from plonemeeting.core.content.meetingitem import MeetingItem
+from plonemeeting.core.tests.PloneMeetingTestCase import DEFAULT_USER_PASSWORD
+from plonemeeting.core.tests.PloneMeetingTestCase import IMG_BASE64_DATA
 
 import transaction
 
@@ -27,8 +27,8 @@ class testServiceSearch(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            response.json(),
-            {u"message": CONFIG_ID_NOT_FOUND_ERROR % "unknown", u"type": u"BadRequest"},
+            self.error_json(response),
+            {"message": CONFIG_ID_NOT_FOUND_ERROR % "unknown", "type": "BadRequest"},
         )
 
     def test_restapi_search_config_id_error(self):
@@ -38,24 +38,24 @@ class testServiceSearch(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            response.json(),
-            {u"message": CONFIG_ID_ERROR, u"type": u"BadRequest"},
+            self.error_json(response),
+            {"message": CONFIG_ID_ERROR, "type": "BadRequest"},
         )
         # meeting
         endpoint_url = "{0}/@search?type=meeting".format(self.portal_url)
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            response.json(),
-            {u"message": CONFIG_ID_ERROR, u"type": u"BadRequest"},
+            self.error_json(response),
+            {"message": CONFIG_ID_ERROR, "type": "BadRequest"},
         )
         # works for another type
         endpoint_url = "{0}/@search?type=Folder".format(self.portal_url)
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
         resp_json = response.json()
-        self.assertEqual(resp_json[u"items"][0][u"@type"], u"Folder")
-        self.assertEqual(resp_json[u"items"][-1][u"@type"], u"Folder")
+        self.assertEqual(resp_json["items"][0]["@type"], "Folder")
+        self.assertEqual(resp_json["items"][-1]["@type"], "Folder")
 
     def test_restapi_search_items_endpoint(self):
         """ """
@@ -65,7 +65,7 @@ class testServiceSearch(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
         # nothing found for now
-        self.assertEqual(response.json()[u"items_total"], 0)
+        self.assertEqual(response.json()["items_total"], 0)
 
         # create 2 items
         self.changeUser("pmManager")
@@ -79,14 +79,14 @@ class testServiceSearch(BaseTestCase):
         # found
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(response.json()[u"items_total"], 2)
+        self.assertEqual(response.json()["items_total"], 2)
         # may still use additional search parameters
         endpoint_url += "&review_state=validated"
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
         resp_json = response.json()
-        self.assertEqual(resp_json[u"items_total"], 1)
-        self.assertEqual(resp_json[u"items"][0][u"review_state"], u"validated")
+        self.assertEqual(resp_json["items_total"], 1)
+        self.assertEqual(resp_json["items"][0]["review_state"], "validated")
 
         # includes every data as well as extra formatted values
         self.assertTrue("motivation" in resp_json["items"][0])
@@ -113,7 +113,7 @@ class testServiceSearch(BaseTestCase):
         self.assertEqual(response.status_code, 200, response.content)
         # items are returned sorted
         self.assertEqual(
-            [elt["UID"] for elt in response.json()[u"items"]],
+            [elt["UID"] for elt in response.json()["items"]],
             [obj.UID() for obj in meeting.get_items(ordered=True)],
         )
         transaction.abort()
@@ -122,7 +122,7 @@ class testServiceSearch(BaseTestCase):
         """@search may receive an extra_include parameter"""
         transaction.begin()
         self.changeUser("pmManager")
-        self._enableField(("category", "groupsInCharge"))
+        self._enableField(("category", "groups_in_charge"))
         self.getMeetingFolder()
         meeting = self.create("Meeting", date=datetime(2020, 6, 8, 8, 0))
         item = self.create("MeetingItem",
@@ -162,10 +162,10 @@ class testServiceSearch(BaseTestCase):
         self.assertEqual(response.status_code, 200, response.content)
         json = response.json()
         self.assertEqual(
-            json["items"][0]["extra_include_proposing_group"]["id"], u"developers"
+            json["items"][0]["extra_include_proposing_group"]["id"], "developers"
         )
         self.assertEqual(
-            json["items"][0]["extra_include_category"]["id"], u"development"
+            json["items"][0]["extra_include_category"]["id"], "development"
         )
         # extra_include deliberation
         response = self.api_session.get(endpoint_url + "&extra_include=deliberation")
@@ -173,7 +173,7 @@ class testServiceSearch(BaseTestCase):
         self.assertEqual(
             response.json()["items"][0]["extra_include_deliberation"],
             {
-                u"deliberation": u"<p>Motivation</p><p>Some decision.</p>",
+                "deliberation": "<p>Motivation</p><p>Some decision.</p>",
             },
         )
         # extra_include several deliberation variants, but not "deliberation"
@@ -184,8 +184,8 @@ class testServiceSearch(BaseTestCase):
         self.assertEqual(
             response.json()["items"][0]["extra_include_deliberation"],
             {
-                u"public_deliberation": u"<p>Motivation</p><p>Some decision.</p>",
-                u"public_deliberation_decided": u"<p>Motivation</p><p>Some decision.</p>",
+                "public_deliberation": "<p>Motivation</p><p>Some decision.</p>",
+                "public_deliberation_decided": "<p>Motivation</p><p>Some decision.</p>",
             },
         )
         # extra_include meeting, need to pass also
@@ -202,15 +202,15 @@ class testServiceSearch(BaseTestCase):
         )
         self.assertEqual(
             resp_json["items"][0]["extra_include_meeting"]["formatted_date"],
-            u'08/06/2020 (08:00)'
+            '08/06/2020 (08:00)'
         )
         self.assertEqual(
             resp_json["items"][0]["extra_include_meeting"]["formatted_date_short"],
-            u'08/06/2020'
+            '08/06/2020'
         )
         self.assertEqual(
             resp_json["items"][0]["extra_include_meeting"]["formatted_date_long"],
-            u'08 june 2020 (08:00)'
+            '08 june 2020 (08:00)'
         )
         # extra_include everything
         endpoint_url = endpoint_url + "&extra_include=classifier"
@@ -268,7 +268,7 @@ class testServiceSearch(BaseTestCase):
         item = self.create("MeetingItem")
         item.setMotivation("<p>Motivation</p>")
         img = self._add_image(item)
-        pattern = u'<p>Text with image <img loading="lazy" src="{0}"/> and more text.</p>'
+        pattern = '<p>Text with image <img loading="lazy" src="{0}"/> and more text.</p>'
         text = pattern.format(img.absolute_url())
         item.setDecision(text)
         endpoint_url = "{0}/@search?config_id={1}&type=item&fullobjects" \
@@ -290,7 +290,7 @@ class testServiceSearch(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
         # nothing found for now
-        self.assertEqual(response.json()[u"items_total"], 0)
+        self.assertEqual(response.json()["items_total"], 0)
 
         # create 2 meetings
         self.changeUser("pmManager")
@@ -305,27 +305,27 @@ class testServiceSearch(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
         resp_json = response.json()
-        self.assertEqual(resp_json[u"items_total"], 2)
+        self.assertEqual(resp_json["items_total"], 2)
         # meetings are sorted by date, from newest to oldest
         self.assertEqual(
-            [m["title"] for m in resp_json[u"items"]],
-            [u"18 november 2019", u"18 november 2018"],
+            [m["title"] for m in resp_json["items"]],
+            ["18 november 2019", "18 november 2018"],
         )
         # may still use additional search parameters
         endpoint_url += "&review_state=closed"
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
         resp_json = response.json()
-        self.assertEqual(resp_json[u"items_total"], 1)
-        self.assertEqual(resp_json[u"items"][0][u"review_state"], u"closed")
+        self.assertEqual(resp_json["items_total"], 1)
+        self.assertEqual(resp_json["items"][0]["review_state"], "closed")
         # ask review_state and creators in metadata_fields
         endpoint_url += "&metadata_fields=review_state&metadata_fields=creators"
         response = self.api_session.get(endpoint_url)
         resp_json = response.json()
-        self.assertEqual(resp_json[u"items"][0][u"review_state"],
-                         {u'title': u'Closed', u'token': u'closed'})
+        self.assertEqual(resp_json["items"][0]["review_state"],
+                         {'title': 'Closed', 'token': 'closed'})
         # creators is not managed by Meeting schema
-        self.assertFalse("creators" in resp_json[u"items"][0])
+        self.assertFalse("creators" in resp_json["items"][0])
         transaction.abort()
 
     def test_restapi_search_meetings_fullobjects(self):
@@ -336,10 +336,10 @@ class testServiceSearch(BaseTestCase):
 
         # create 2 meetings
         self.changeUser("pmManager")
-        pattern = u'<p>Text with image <img loading="lazy" src="{0}"/> and more text.</p>'
+        pattern = '<p>Text with image <img loading="lazy" src="{0}"/> and more text.</p>'
         meeting = self.create("Meeting", date=datetime(2019, 11, 18))
         meeting2 = self.create("Meeting", date=datetime(2019, 11, 19))
-        meeting2.assembly = RichTextValue(u'Mr Present, [[Mr Absent]], Mr Present2')
+        meeting2.assembly = RichTextValue('Mr Present, [[Mr Absent]], Mr Present2')
         img = self._add_image(meeting2)
         text = pattern.format(img.absolute_url())
         meeting2.observations = richtextval(text)
@@ -351,14 +351,14 @@ class testServiceSearch(BaseTestCase):
         # found
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(response.json()[u"items_total"], 2)
+        self.assertEqual(response.json()["items_total"], 2)
         # may still use additional search parameters
         endpoint_url += "&review_state=closed"
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
         resp_json = response.json()
-        self.assertEqual(resp_json[u"items_total"], 1)
-        self.assertEqual(resp_json[u"items"][0][u"review_state"], u"closed")
+        self.assertEqual(resp_json["items_total"], 1)
+        self.assertEqual(resp_json["items"][0]["review_state"], "closed")
 
         # includes every data as well as extra formatted values
         self.assertTrue("date" in resp_json["items"][0])
@@ -366,7 +366,7 @@ class testServiceSearch(BaseTestCase):
         self.assertTrue("notes" in resp_json["items"][0])
         self.assertEqual(
             resp_json["items"][0]["formatted_assembly"],
-            u'<p>Mr Present, <strike>Mr Absent</strike>, Mr Present2</p>')
+            '<p>Mr Present, <strike>Mr Absent</strike>, Mr Present2</p>')
         self.assertEqual(resp_json["items"][0]["observations"]["data"],
                          pattern.format(IMG_BASE64_DATA))
         transaction.abort()
@@ -394,12 +394,12 @@ class testServiceSearch(BaseTestCase):
         # both found by default
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(response.json()[u"items_total"], 2)
+        self.assertEqual(response.json()["items_total"], 2)
         endpoint_url += "&meetings_accepting_items=True"
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
         json = response.json()
-        self.assertEqual(json[u"items_total"], 1)
+        self.assertEqual(json["items_total"], 1)
 
         # type=meeting is optional
         endpoint_url = endpoint_url.replace("&type=meeting", "")
@@ -416,8 +416,8 @@ class testServiceSearch(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
         json = response.json()
-        self.assertEqual(json[u"items_total"], 1)
-        self.assertEqual(json["items"][0]["date"], u'2020-05-10T00:00:00')
+        self.assertEqual(json["items_total"], 1)
+        self.assertEqual(json["items"][0]["date"], '2020-05-10T00:00:00')
 
     def test_restapi_search_in_name_of(self):
         """ """
@@ -430,18 +430,18 @@ class testServiceSearch(BaseTestCase):
         response = self.api_session.get(endpoint_url_pattern % "pmCreator2")
         self.assertEqual(response.status_code, 401)
         self.assertEqual(
-            response.json(),
+            self.error_json(response),
             {
-                u"message": IN_NAME_OF_UNAUTHORIZED % ("pmCreator1", "pmCreator2"),
-                u"type": u"Unauthorized",
+                "message": IN_NAME_OF_UNAUTHORIZED % ("pmCreator1", "pmCreator2"),
+                "type": "Unauthorized",
             },
         )
         # user must exist
         self.api_session.auth = ("pmManager", DEFAULT_USER_PASSWORD)
         response = self.api_session.get(endpoint_url_pattern % "unknown")
         self.assertEqual(
-            response.json(),
-            {u"message": IN_NAME_OF_USER_NOT_FOUND % "unknown", u"type": u"BadRequest"},
+            self.error_json(response),
+            {"message": IN_NAME_OF_USER_NOT_FOUND % "unknown", "type": "BadRequest"},
         )
         # create 2 items, one for developers, one for vendors
         self.api_session.auth = ("pmManager", DEFAULT_USER_PASSWORD)
@@ -453,23 +453,23 @@ class testServiceSearch(BaseTestCase):
         # can not pass an empty in_name_of
         response = self.api_session.get(endpoint_url_pattern % "")
         self.assertEqual(
-            response.json(),
-            {u"message": IN_NAME_OF_USER_NOT_FOUND % "", u"type": u"BadRequest"},
+            self.error_json(response),
+            {"message": IN_NAME_OF_USER_NOT_FOUND % "", "type": "BadRequest"},
         )
         # both found by default
         response = self.api_session.get((endpoint_url_pattern % "").replace('&in_name_of=', ''))
         self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(response.json()[u"items_total"], 2)
+        self.assertEqual(response.json()["items_total"], 2)
         # as pmCreator1, only item1 found
         response = self.api_session.get(endpoint_url_pattern % "pmCreator1")
         self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(response.json()[u"items_total"], 1)
-        self.assertEqual(response.json()["items"][0][u"UID"], item1.UID())
+        self.assertEqual(response.json()["items_total"], 1)
+        self.assertEqual(response.json()["items"][0]["UID"], item1.UID())
         # as pmCreator2, only item2 found
         response = self.api_session.get(endpoint_url_pattern % "pmCreator2")
         self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(response.json()[u"items_total"], 1)
-        self.assertEqual(response.json()["items"][0][u"UID"], item2.UID())
+        self.assertEqual(response.json()["items_total"], 1)
+        self.assertEqual(response.json()["items"][0]["UID"], item2.UID())
 
     def test_restapi_search_in_name_of_accross_configs(self):
         """Ensure that when in_name_of parameter is used but no config_id is given,
@@ -508,7 +508,7 @@ class testServiceSearch(BaseTestCase):
         # nothing found for now
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(response.json()[u"items_total"], 0)
+        self.assertEqual(response.json()["items_total"], 0)
         # create one item for developers and one for vendors as pmManager
         # and one item as pmCreator1
         self.changeUser("pmCreator1")
@@ -525,9 +525,9 @@ class testServiceSearch(BaseTestCase):
         self.assertEqual(response.status_code, 200, response.content)
         json = response.json()
         # only 2 items found, sorted modified reversed
-        self.assertEqual(json[u"items_total"], 2)
-        self.assertEqual(json[u"items"][0]["UID"], item_dev2_uid)
-        self.assertEqual(json[u"items"][1]["UID"], item_ven1_uid)
+        self.assertEqual(json["items_total"], 2)
+        self.assertEqual(json["items"][0]["UID"], item_dev2_uid)
+        self.assertEqual(json["items"][1]["UID"], item_ven1_uid)
         # possible to complete the query with arbitray parameters
         # restrict only developers_uid
         endpoint_url += "&getProposingGroup={0}".format(self.developers_uid)
@@ -535,31 +535,31 @@ class testServiceSearch(BaseTestCase):
         self.assertEqual(response.status_code, 200, response.content)
         json = response.json()
         # only 1 item found
-        self.assertEqual(json[u"items_total"], 1)
-        self.assertEqual(json[u"items"][0]["UID"], item_dev2_uid)
+        self.assertEqual(json["items_total"], 1)
+        self.assertEqual(json["items"][0]["UID"], item_dev2_uid)
         # override Creator, use pmCreator1
         endpoint_url += "&Creator=pmCreator1"
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
         json = response.json()
-        self.assertEqual(json[u"items_total"], 1)
-        self.assertEqual(json[u"items"][0]["UID"], item_dev1_uid)
+        self.assertEqual(json["items_total"], 1)
+        self.assertEqual(json["items"][0]["UID"], item_dev1_uid)
         # get items from pmManager and pmCreator1
         endpoint_url += "&Creator=pmManager"
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
         json = response.json()
-        self.assertEqual(json[u"items_total"], 2)
-        self.assertEqual(json[u"items"][0]["UID"], item_dev2_uid)
-        self.assertEqual(json[u"items"][1]["UID"], item_dev1_uid)
+        self.assertEqual(json["items_total"], 2)
+        self.assertEqual(json["items"][0]["UID"], item_dev2_uid)
+        self.assertEqual(json["items"][1]["UID"], item_dev1_uid)
         # sort_on/sort_order may be overrided
         endpoint_url += "&sort_on=sortable_title&sort_order="
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
         json = response.json()
-        self.assertEqual(json[u"items_total"], 2)
-        self.assertEqual(json[u"items"][0]["UID"], item_dev1_uid)
-        self.assertEqual(json[u"items"][1]["UID"], item_dev2_uid)
+        self.assertEqual(json["items_total"], 2)
+        self.assertEqual(json["items"][0]["UID"], item_dev1_uid)
+        self.assertEqual(json["items"][1]["UID"], item_dev2_uid)
 
     def test_restapi_search_without_config_id(self):
         """@search parameter config_id will ease searching but
@@ -573,8 +573,8 @@ class testServiceSearch(BaseTestCase):
         self.assertEqual(response.status_code, 200, response.content)
         # organizations are returned
         json = response.json()
-        for result in json[u"items"]:
-            self.assertEqual(result[u'@type'], 'organization')
+        for result in json["items"]:
+            self.assertEqual(result['@type'], 'organization')
         transaction.abort()
 
     def test_restapi_search_without_type(self):
@@ -588,8 +588,8 @@ class testServiceSearch(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
         json = response.json()
-        self.assertEqual(json[u"items_total"], 1)
-        self.assertEqual(json[u"items"][0][u'id'], cfg.getId())
+        self.assertEqual(json["items_total"], 1)
+        self.assertEqual(json["items"][0]['id'], cfg.getId())
 
     def test_restapi_search_fullobjects_and_includes(self):
         """Several includes may be passed as parameter when "fullobjects" is used.
@@ -616,7 +616,7 @@ class testServiceSearch(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
         resp_json = response.json()
-        self.assertEqual(resp_json[u"items_total"], 1)
+        self.assertEqual(resp_json["items_total"], 1)
         # by default everything is there, except "items" that is False by default
         self.assertTrue("@components" in resp_json["items"][0])
         self.assertTrue("id" in resp_json["items"][0])
@@ -637,7 +637,7 @@ class testServiceSearch(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
         resp_json = response.json()
-        self.assertEqual(resp_json[u"items_total"], 1)
+        self.assertEqual(resp_json["items_total"], 1)
         self.assertTrue("@components" in resp_json["items"][0])
         self.assertFalse("id" in resp_json["items"][0])
         self.assertFalse("UID" in resp_json["items"][0])
@@ -652,7 +652,7 @@ class testServiceSearch(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
         resp_json = response.json()
-        self.assertEqual(resp_json[u"items_total"], 1)
+        self.assertEqual(resp_json["items_total"], 1)
         self.assertTrue("@components" in resp_json["items"][0])
         self.assertTrue("id" in resp_json["items"][0])
         self.assertFalse("UID" in resp_json["items"][0])
@@ -667,7 +667,7 @@ class testServiceSearch(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
         resp_json = response.json()
-        self.assertEqual(resp_json[u"items_total"], 1)
+        self.assertEqual(resp_json["items_total"], 1)
         self.assertTrue("@components" in resp_json["items"][0])
         self.assertTrue("id" in resp_json["items"][0])
         self.assertFalse("UID" in resp_json["items"][0])
@@ -700,17 +700,17 @@ class testServiceSearch(BaseTestCase):
         resp_json = response.json()
         # we get @components and base data
         self.assertEqual(sorted(resp_json["items"][0]["extra_include_category"].keys()),
-                         [u'@components',
-                          u'@extra_includes',
-                          u'@id',
-                          u'@type',
-                          u'UID',
-                          u'created',
-                          u'enabled',
-                          u'id',
-                          u'modified',
-                          u'review_state',
-                          u'title'])
+                         ['@components',
+                          '@extra_includes',
+                          '@id',
+                          '@type',
+                          'UID',
+                          'created',
+                          'enabled',
+                          'id',
+                          'modified',
+                          'review_state',
+                          'title'])
 
     def test_restapi_search_metadata_fields(self):
         """metadata_fields may be used:
@@ -736,34 +736,34 @@ class testServiceSearch(BaseTestCase):
         resp_json = response.json()
         # item
         self.assertEqual(sorted(resp_json["items"][0].keys()),
-                         [u'@extra_includes', u'@id', u'@type', u'UID',
-                          u'created', u'extra_include_category', u'id',
-                          u'itemNumber', u'modified', u'review_state', u'title'])
+                         ['@extra_includes', '@id', '@type', 'UID',
+                          'created', 'extra_include_category', 'id',
+                          'itemNumber', 'modified', 'review_state', 'title'])
         self.assertEqual(resp_json["items"][0]["itemNumber"], 0)
         # category
         self.assertEqual(resp_json["items"][0]["extra_include_category"],
-                         {u'@extra_includes': [],
-                          u'@type': u'meetingcategory',
-                          u'category_id': u'development',
-                          u'enabled': True})
+                         {'@extra_includes': [],
+                          '@type': 'meetingcategory',
+                          'category_id': 'development',
+                          'enabled': True})
         # special behavior for review_state, by default in base data
         # we get "review_state": "accepted" but when in metadata_fields
         # we get a dict with token/title
-        self.assertEqual(resp_json["items"][0]["review_state"], u'itemcreated')
+        self.assertEqual(resp_json["items"][0]["review_state"], 'itemcreated')
         endpoint_url += "&metadata_fields=review_state"
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
         resp_json = response.json()
         self.assertEqual(resp_json["items"][0]["review_state"],
-                         {'token': u'itemcreated', 'title': u'Created'})
+                         {'token': 'itemcreated', 'title': 'Created'})
         # special behavior for creators that is displayed as token/title
         endpoint_url += "&metadata_fields=creators"
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
         resp_json = response.json()
         self.assertEqual(resp_json["items"][0]["creators"],
-                         [{u'token': u'pmManager',
-                           u'title': u'M. PMManager'}])
+                         [{'token': 'pmManager',
+                           'title': 'M. PMManager'}])
 
     def test_restapi_search_not_found_brain(self):
         """Check that everything is behaving correctly when some brains

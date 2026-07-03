@@ -4,7 +4,7 @@ from plone.restapi.interfaces import ISerializeToJson
 from plone.restapi.interfaces import ISerializeToJsonSummary
 from plonemeeting.restapi.serializer.base import BaseDXSerializeFolderToJson
 from plonemeeting.restapi.serializer.summary import PMBrainJSONSummarySerializer
-from Products.PloneMeeting.content.held_position import IPMHeldPosition
+from plonemeeting.core.content.held_position import IPMHeldPosition
 from zope.component import adapter
 from zope.interface import implementer
 from zope.interface import Interface

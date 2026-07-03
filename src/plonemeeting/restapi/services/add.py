@@ -11,13 +11,72 @@ from plonemeeting.restapi.config import CONFIG_ID_ERROR
 from plonemeeting.restapi.config import CONFIG_ID_NOT_FOUND_ERROR
 from plonemeeting.restapi.utils import check_in_name_of
 from plonemeeting.restapi.utils import rest_uuid_to_object
-from Products.PloneMeeting.utils import get_annexes_config
-from Products.PloneMeeting.utils import org_id_to_uid
+from plonemeeting.core.content.meetingconfig import _at_to_dx
+from plonemeeting.core.utils import get_annexes_config
+from plonemeeting.core.utils import org_id_to_uid
 from zExceptions import BadRequest
 from zope.component import queryMultiAdapter
 from zope.interface import implementer
 from zope.publisher.interfaces import IPublishTraverse
 from zope.publisher.interfaces import NotFound
+
+
+def _dx_aware_add(container, obj, rename=True):
+    """plone.restapi's add() utility mistakes plonemeeting.core DX content
+       for Archetypes content because the DX classes keep the AT-compat
+       `_at_rename_after_creation` class attribute: it then only fires events
+       on the unwrapped object without ever adding it to the container.
+       Force the DX code path for DX content."""
+    from Acquisition import aq_base
+    from plone.app.content.interfaces import INameFromTitle
+    from plone.dexterity.interfaces import IDexterityContent
+    from plone.restapi.services.content import utils as pr_content_utils
+    from plone.uuid.interfaces import IUUID
+    from plone.app.uuid.utils import uuidToObject
+    from zope.container.interfaces import INameChooser
+
+    if not IDexterityContent.providedBy(obj):
+        return pr_content_utils.add(container, obj, rename=rename)
+
+    id_ = getattr(aq_base(obj), "id", None)
+    if rename:
+        chooser = INameChooser(container)
+        suggestion = None
+        name_from_title = INameFromTitle(obj, None)
+        if name_from_title is None:
+            suggestion = obj.Title()
+        id_ = chooser.chooseName(suggestion, obj)
+        obj.id = id_
+    new_id = container._setObject(id_, obj)
+    try:
+        obj = container._getOb(new_id)
+    except AttributeError:
+        uuid = IUUID(obj)
+        obj = uuidToObject(uuid)
+    # AT parity: BaseObject.processForm ran the post-create bookkeeping
+    # (at_post_create_script: local roles, advices, committees, creation
+    # flag, rename, reindex).  plonemeeting.core DX classes keep an
+    # AT-compat processForm doing the same
+    from Products.CMFPlone.utils import base_hasattr as _base_hasattr
+    if _base_hasattr(obj, "processForm"):
+        obj.processForm()
+    else:
+        # attributes managed by added events (internal_number,
+        # externalIdentifier, ...) must be reflected in the catalog
+        obj.reindexObject()
+    # "manually_linked_items" synchronization deferred by the deserializer
+    # until the object got its UUID
+    request = getattr(obj, "REQUEST", None)
+    pending_linked = request and request.get("_pm_pending_manually_linked", None)
+    if pending_linked is not None:
+        request.set("_pm_pending_manually_linked", None)
+        obj.setManuallyLinkedItems(pending_linked)
+    return obj
+
+
+# make imio.restapi FolderPost.do_reply use our DX aware add()
+import imio.restapi.services.add
+imio.restapi.services.add.add = _dx_aware_add
 
 
 ANNEX_CONTENT_CATEGORY_ERROR = 'Given content_category "%s" was not found or ' \
@@ -47,6 +106,14 @@ class BasePost(FolderPost):
 
     def prepare_data(self, data):
         data = super(BasePost, self).prepare_data(data)
+
+        # let the deserializer know which fields are required at REST level,
+        # DX schema "required" is only enforced for those fields (or fields
+        # explicitly given in the payload), like in the AT era
+        self.request.set(
+            "_rest_required_fields",
+            self.required_fields + [_at_to_dx(field_name)
+                                    for field_name in self.required_fields])
 
         # config_id
         self.tool = api.portal.get_tool("portal_plonemeeting")
@@ -135,7 +202,7 @@ class BasePost(FolderPost):
         active_fields = self._active_fields
         inactive_fields = []
         ignore_not_used_data = data.get("ignore_not_used_data", False)
-        for field_name, field_value in data.items():
+        for field_name, field_value in list(data.items()):
             # if the field is an optional field that is not used
             # and that has a value (contains data), we warn if
             # ignore_not_used_data or we raise
@@ -189,7 +256,7 @@ class BasePost(FolderPost):
         # this will also include organizations outside "My org"
         org_uids = get_vocab(
             self.cfg,
-            "Products.PloneMeeting.vocabularies.everyorganizationsvocabulary").by_token
+            "plonemeeting.core.vocabularies.everyorganizationsvocabulary").by_token
 
         def _get_org_uid(field_name, field_value):
             """Get org UID as given field_value may be an UID or an id."""
@@ -205,7 +272,8 @@ class BasePost(FolderPost):
         for field_name in self._turn_ids_into_uids_fieldnames:
             field_value = data.get(field_name)
             if field_value:
-                if hasattr(field_value, "__iter__"):
+                # py3: str also has __iter__, only iterate real sequences
+                if isinstance(field_value, (list, tuple, set)):
                     data[field_name] = []
                     for v in field_value:
                         data[field_name].append(_get_org_uid(field_name, v))
@@ -215,6 +283,10 @@ class BasePost(FolderPost):
 
     def _fix_data(self, data):
         """Fix some data format."""
+        # a None "preferredMeeting" means no preference
+        if "preferredMeeting" in data and data["preferredMeeting"] is None:
+            from plonemeeting.core.config import ITEM_NO_PREFERRED_MEETING_VALUE
+            data["preferredMeeting"] = ITEM_NO_PREFERRED_MEETING_VALUE
         # externalIdentifier must be string
         if "externalIdentifier" in data:
             externalIdentifier = data["externalIdentifier"]
@@ -252,7 +324,7 @@ class BasePost(FolderPost):
         diff = []
         if get_return_fullobject_after_creation_default():
             diff = set(self.cleaned_data.keys()).difference(
-                serialized_obj.keys() + ignored)
+                list(serialized_obj.keys()) + ignored)
         if diff:
             self.warnings.append(UNKNOWN_DATA % ", ".join(diff))
 

@@ -2,11 +2,18 @@
 
 from imio.restapi.services.infos import InfosGet
 from plone import api
-from Products.PloneMeeting.utils import getAdvicePortalTypeIds
+from plonemeeting.core.utils import getAdvicePortalTypeIds
 
 
 class PMInfosGet(InfosGet):
     """ """
+
+    def check_permission(self):
+        """@infos is available anonymously (registered with
+           permission="zope2.View"), do not require the
+           "plone.restapi: Use REST API" permission that this package
+           restricts to "Member" (see profiles/default/rolemap.xml)."""
+        return
 
     def _stats_types_queries(self):
         queries = {}
@@ -35,4 +42,4 @@ class PMInfosGet(InfosGet):
     def _packages_names(self):
         """To be overrided !!!
            Returns list of package names."""
-        return ["imio.restapi", "Products.PloneMeeting", "plonemeeting.restapi"]
+        return ["imio.restapi", "plonemeeting.core", "plonemeeting.restapi"]

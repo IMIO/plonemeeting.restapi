@@ -1,4 +1,9 @@
 <?xml version="1.0"?>
 <object name="portal_catalog">
   <!--<column value="my_meta_column"/>-->
+  <!-- "externalIdentifier" was managed by an archetypes.schemaextender
+       adapter from imio.pm.ws (SOAP), the index is now managed here -->
+  <index name="externalIdentifier" meta_type="FieldIndex">
+    <indexed_attr value="externalIdentifier"/>
+  </index>
 </object>

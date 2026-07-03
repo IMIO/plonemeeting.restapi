@@ -3,6 +3,6 @@
   <version>1000</version>
   <dependencies>
     <dependency>profile-plonemeeting.restapi:default</dependency>
-    <dependency>profile-Products.PloneMeeting:testing</dependency>
+    <dependency>profile-plonemeeting.core:testing</dependency>
   </dependencies>
 </metadata>

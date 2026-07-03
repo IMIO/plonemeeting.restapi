@@ -12,10 +12,10 @@ from plonemeeting.restapi.utils import rest_uuid_to_object
 from Products.CMFCore.permissions import ModifyPortalContent
 from Products.CMFCore.utils import _checkPermission
 from Products.CMFPlone.utils import safe_unicode
-from Products.PloneMeeting.content.meeting import _validate_attendees_removed_and_order
-from Products.PloneMeeting.content.meeting import _validate_attendees_signatories
-from Products.PloneMeeting.interfaces import IMeetingContent
-from Products.PloneMeeting.utils import _itemNumber_to_storedItemNumber
+from plonemeeting.core.content.meeting import _validate_attendees_removed_and_order
+from plonemeeting.core.content.meeting import _validate_attendees_signatories
+from plonemeeting.core.interfaces import IMeetingContent
+from plonemeeting.core.utils import _itemNumber_to_storedItemNumber
 from zExceptions import BadRequest
 from zope.component import adapter
 from zope.i18n import translate
@@ -108,7 +108,11 @@ class AttendeeGet(Service):
 
         json = json_body(self.request)
         self.context = rest_uuid_to_object(self.uid, in_name_of=json.get("in_name_of"))
-        if not self.context.getTagName() in ("MeetingItem", "Meeting", ):
+        # DX Meeting does not have the AT getTagName method
+        tag_name = getattr(
+            self.context, "getTagName",
+            lambda: self.context.__class__.__name__)()
+        if tag_name not in ("MeetingItem", "Meeting", ):
             raise BadRequest(FIRST_UID_TYPE)
         self.attendee = rest_uuid_to_object(self.attendee_uid, in_name_of=json.get("in_name_of"))
         if self.attendee.portal_type not in ("held_position", ):

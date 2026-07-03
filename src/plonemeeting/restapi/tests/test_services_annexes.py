@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 
 from plonemeeting.restapi.tests.base import BaseTestCase
-from Products.PloneMeeting.tests.PloneMeetingTestCase import DEFAULT_USER_PASSWORD
-from Products.PloneMeeting.utils import get_annexes
+from plonemeeting.core.tests.PloneMeetingTestCase import DEFAULT_USER_PASSWORD
+from plonemeeting.core.utils import get_annexes
 
 import transaction
 
@@ -71,8 +71,8 @@ class testServiceAnnexes(BaseTestCase):
         response_pmCreator1 = self.api_session.get(endpoint_url).json()[0]
         self.assertEqual(
             response_pmCreator1["content_category"],
-            {u'title': u'Missing: some-removed-annex-type',
-             u'token': u'some-removed-annex-type'}
+            {'title': 'Missing: some-removed-annex-type',
+             'token': 'some-removed-annex-type'}
         )
 
     def test_restapi_annexes_endpoint_filters(self):
@@ -114,7 +114,7 @@ class testServiceAnnexes(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         resp_json = response.json()
         self.assertFalse("category_title" in resp_json[0])
-        self.assertEqual(resp_json[0]["category_id"], u'financial-analysis')
+        self.assertEqual(resp_json[0]["category_id"], 'financial-analysis')
         # *
         endpoint_url = "{0}/@annexes?additional_values=*".format(
             item_url)

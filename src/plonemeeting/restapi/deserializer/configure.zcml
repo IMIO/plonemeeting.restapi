@@ -10,6 +10,9 @@
     <adapter factory=".atfields.TextFieldDeserializer" />
   </configure>
 
+  <!-- Content deserializer for DX MeetingItem -->
+  <adapter factory=".dxcontent.DeserializeFromJson" />
+
   <!-- RichText fields deserializer for DX -->
   <adapter factory=".dxfields.PMRichTextFieldDeserializer" />
 

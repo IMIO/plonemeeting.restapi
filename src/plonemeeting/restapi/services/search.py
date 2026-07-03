@@ -159,7 +159,7 @@ class PMSearchGet(BaseSearchGet):
         query.pop("meetings_accepting_items", None)
 
         # remove every values starting with include_ or extra_include_
-        for k in query.keys():
+        for k in list(query.keys()):
             if k.startswith(('include_', 'extra_include_')):
                 query.pop(k, None)
         # remove either "linkedMeetingUID" or "meeting_uid"

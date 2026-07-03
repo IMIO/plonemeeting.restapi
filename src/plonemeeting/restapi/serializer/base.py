@@ -30,6 +30,7 @@ from plone.supermodel.utils import mergedTaggedValueDict
 from plonemeeting.restapi import logger
 from plonemeeting.restapi.config import ANNEXES_FILTER_VALUES
 from plonemeeting.restapi.interfaces import IPMRestapiLayer
+from plonemeeting.core.utils import get_attendee_short_title
 from plonemeeting.restapi.utils import get_param
 from plonemeeting.restapi.utils import get_serializer
 from zope.component import adapter
@@ -172,7 +173,9 @@ def serialize_attendees(context, attendee=None, extra_include_name=None, base_se
         item = None
         if not is_meeting:
             item = context
-        serialized["title"] = meeting.get_attendee_short_title(attendee, cfg, item=item)
+        # DX: Meeting.get_attendee_short_title moved to a utils function
+        serialized["title"] = get_attendee_short_title(
+            attendee, cfg, item=item, meeting=meeting)
     return result
 
 
@@ -438,9 +441,13 @@ class ContentSerializeToJson(BaseSerializeToJson):
         """ """
         result = {}
         if self.fullobjects or self.get_param('include_allow_discussion'):
-            result["allow_discussion"] = getMultiAdapter(
-                (self.context, self.request), name="conversation_view"
-            ).enabled()
+            # handle plone.app.discussion not installed or not activated
+            try:
+                result["allow_discussion"] = getMultiAdapter(
+                    (self.context, self.request), name="conversation_view"
+                ).enabled()
+            except ComponentLookupError:
+                result["allow_discussion"] = False
         return result
 
     def _include_layout(self, obj):
@@ -592,6 +599,9 @@ class BaseDXSerializeToJson(ContentSerializeToJson, IMIODXSerializeToJson):
                 data_name = SUFFIXED_CHOICES_PATTERN % field_name
                 result[data_name] = []
                 for term in vocab._terms:
+                    # AT behavior: ignore the empty/none terms
+                    if term.token in ('', '_none_'):
+                        continue
                     serializer = getMultiAdapter(
                         (term, self.request), interface=ISerializeToJson)
                     result[data_name].append(serializer())

@@ -3,9 +3,9 @@
 from os import path
 from plone.restapi.testing import RelativeSession
 from plonemeeting.restapi.testing import PM_REST_TEST_PROFILE_FUNCTIONAL
-from Products.PloneMeeting import tests as pm_tests
-from Products.PloneMeeting.tests.PloneMeetingTestCase import DEFAULT_USER_PASSWORD
-from Products.PloneMeeting.tests.PloneMeetingTestCase import PloneMeetingTestCase
+from plonemeeting.core import tests as pm_tests
+from plonemeeting.core.tests.PloneMeetingTestCase import DEFAULT_USER_PASSWORD
+from plonemeeting.core.tests.PloneMeetingTestCase import PloneMeetingTestCase
 
 import os
 import transaction
@@ -40,10 +40,23 @@ class BaseTestCase(PloneMeetingTestCase):
         except Exception:
             transaction.begin()
 
+    def error_json(self, response):
+        """plone.rest >= 5.1 adds a "context" key to error responses,
+           pop it as tests assert the historical error payload."""
+        data = response.json()
+        data.pop("context", None)
+        return data
+
     def _add_image(self, obj):
         """ """
+        from plone.namedfile.file import NamedBlobImage
         file_path = path.join(path.dirname(pm_tests.__file__), "dot.gif")
-        data = open(file_path, "r")
-        img_id = obj.invokeFactory("Image", id="dot.gif", title="Image", file=data.read())
+        with open(file_path, "rb") as data:
+            image_data = data.read()
+        # Plone 6 "Image" is DX, the AT-style "file" kwarg stores nothing
+        img_id = obj.invokeFactory("Image", id="dot.gif", title="Image")
         img = getattr(obj, img_id)
+        img.image = NamedBlobImage(
+            data=image_data, filename=u"dot.gif", contentType="image/gif")
+        img.reindexObject()
         return img

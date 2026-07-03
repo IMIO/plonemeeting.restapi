@@ -3,7 +3,7 @@
 from imio.helpers.content import object_values
 from plonemeeting.restapi.testing import PM_REST_TEST_ADD_PROFILE_FUNCTIONAL
 from plonemeeting.restapi.tests.base import BaseTestCase
-from Products.PloneMeeting.tests.PloneMeetingTestCase import DEFAULT_USER_PASSWORD
+from plonemeeting.core.tests.PloneMeetingTestCase import DEFAULT_USER_PASSWORD
 
 import transaction
 

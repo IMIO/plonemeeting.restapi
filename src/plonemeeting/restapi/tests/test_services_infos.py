@@ -24,10 +24,10 @@ class testServicePMInfos(BaseTestCase):
         self.assertEqual(response.status_code, 200, response.content)
         json = response.json()
         # return versions and connected_user
-        self.assertTrue(u"Products.PloneMeeting" in json["packages"])
-        self.assertTrue(u"plonemeeting.restapi" in json["packages"])
-        self.assertTrue(u"imio.restapi" in json["packages"])
-        self.assertEqual(json["connected_user"], u"pmManager")
+        self.assertTrue("plonemeeting.core" in json["packages"])
+        self.assertTrue("plonemeeting.restapi" in json["packages"])
+        self.assertTrue("imio.restapi" in json["packages"])
+        self.assertEqual(json["connected_user"], "pmManager")
 
         # when not connected
         self.api_session.auth = None
@@ -35,9 +35,9 @@ class testServicePMInfos(BaseTestCase):
         self.assertEqual(response.status_code, 200, response.content)
         json = response.json()
         # return versions and connected_user
-        self.assertTrue(u"Products.PloneMeeting" in json["packages"])
-        self.assertTrue(u"plonemeeting.restapi" in json["packages"])
-        self.assertTrue(u"imio.restapi" in json["packages"])
+        self.assertTrue("plonemeeting.core" in json["packages"])
+        self.assertTrue("plonemeeting.restapi" in json["packages"])
+        self.assertTrue("imio.restapi" in json["packages"])
         self.assertEqual(json["connected_user"], None)
 
     def test_restapi_infos_stats(self):
@@ -56,11 +56,11 @@ class testServicePMInfos(BaseTestCase):
         )
         self.assertEqual(response.status_code, 200, response.content)
         json = response.json()
-        self.assertTrue(u"Meeting" in json["stats"][u"types"])
-        self.assertTrue(u"MeetingItem" in json["stats"][u"types"])
-        self.assertTrue(u"annex" in json["stats"][u"types"])
-        self.assertTrue(u"annexDecision" in json["stats"][u"types"])
-        self.assertEqual(json["stats"][u"types"]["MeetingConfig"], 2)
+        self.assertTrue("Meeting" in json["stats"]["types"])
+        self.assertTrue("MeetingItem" in json["stats"]["types"])
+        self.assertTrue("annex" in json["stats"]["types"])
+        self.assertTrue("annexDecision" in json["stats"]["types"])
+        self.assertEqual(json["stats"]["types"]["MeetingConfig"], 2)
 
 
 def test_suite():

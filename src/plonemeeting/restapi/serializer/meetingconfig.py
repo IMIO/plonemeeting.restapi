@@ -4,9 +4,11 @@ from imio.helpers.content import get_vocab
 from imio.helpers.content import uuidsToObjects
 from plone.restapi.interfaces import ISerializeToJson
 from plone.restapi.interfaces import ISerializeToJsonSummary
-from plonemeeting.restapi.serializer.base import BaseATSerializeFolderToJson
+from plonemeeting.restapi.deserializer.dxcontent import _dx_to_at
+from plonemeeting.restapi.serializer.base import BaseDXSerializeFolderToJson
+from plonemeeting.core.content.meetingconfig import _at_to_dx
 from plonemeeting.restapi.serializer.summary import PMBrainJSONSummarySerializer
-from Products.PloneMeeting.interfaces import IMeetingConfig
+from plonemeeting.core.interfaces import IMeetingConfig
 from zope.component import adapter
 from zope.interface import implementer
 from zope.interface import Interface
@@ -14,6 +16,26 @@ from zope.interface import Interface
 
 class BaseSerializeConfigToJson(object):
     """ """
+
+    def _get_readable_fields(self, obj, field_names=[]):
+        """metadata_fields are given using the external (AT camelCase) names."""
+        field_names = [_at_to_dx(name) for name in field_names or []]
+        return super(BaseSerializeConfigToJson, self)._get_readable_fields(
+            obj, field_names=field_names)
+
+    def _include_fields(self, obj):
+        """Serialized fields keep the external (AT camelCase) names."""
+        result = super(BaseSerializeConfigToJson, self)._include_fields(obj)
+        return {_dx_to_at(field_name): value
+                for field_name, value in result.items()}
+
+    def _include_choices_for(self, obj):
+        """The ..__choices keys keep the external (AT camelCase) names."""
+        result = super(BaseSerializeConfigToJson, self)._include_choices_for(obj)
+        suffix = "__choices"
+        return {(_dx_to_at(key[:-len(suffix)]) + suffix)
+                if key.endswith(suffix) else key: value
+                for key, value in result.items()}
 
     def _available_extra_includes(self, result):
         """ """
@@ -75,7 +97,7 @@ class BaseSerializeConfigToJson(object):
         if "associated_groups" in extra_include:
             vocab = get_vocab(
                 self.context,
-                'Products.PloneMeeting.vocabularies.associatedgroupsvocabulary')
+                'plonemeeting.core.vocabularies.associatedgroupsvocabulary')
             org_uids = [term.value for term in vocab._terms]
             orgs = uuidsToObjects(org_uids, ordered=True)
             result["extra_include_associated_groups"] = []
@@ -87,7 +109,7 @@ class BaseSerializeConfigToJson(object):
         if "groups_in_charge" in extra_include:
             vocab = get_vocab(
                 self.context,
-                'Products.PloneMeeting.vocabularies.groupsinchargevocabulary')
+                'plonemeeting.core.vocabularies.groupsinchargevocabulary')
             org_uids = [term.value for term in vocab._terms]
             orgs = uuidsToObjects(org_uids, ordered=True)
             result["extra_include_groups_in_charge"] = []
@@ -101,7 +123,7 @@ class BaseSerializeConfigToJson(object):
 
 @implementer(ISerializeToJson)
 @adapter(IMeetingConfig, Interface)
-class SerializeToJson(BaseSerializeConfigToJson, BaseATSerializeFolderToJson):
+class SerializeToJson(BaseSerializeConfigToJson, BaseDXSerializeFolderToJson):
     """ """
 
 

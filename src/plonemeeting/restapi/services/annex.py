@@ -5,7 +5,7 @@ from plone.restapi.interfaces import IExpandableElement
 from plone.restapi.services import Service
 from plonemeeting.restapi.config import ANNEXES_FILTER_VALUES
 from plonemeeting.restapi.serializer.base import serialize_annexes
-from Products.PloneMeeting.interfaces import IMeetingContent
+from plonemeeting.core.interfaces import IMeetingContent
 from zope.component import adapter
 from zope.interface import implementer
 from zope.interface import Interface

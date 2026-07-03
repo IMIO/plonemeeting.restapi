@@ -9,8 +9,8 @@ from plonemeeting.restapi.serializer.base import serialize_attendees
 from plonemeeting.restapi.serializer.base import serialize_extra_include_annexes
 from plonemeeting.restapi.serializer.base import serialize_pod_templates
 from plonemeeting.restapi.serializer.summary import PMBrainJSONSummarySerializer
-from Products.PloneMeeting.content.meeting import IMeeting
-from Products.PloneMeeting.utils import get_dx_field
+from plonemeeting.core.content.meeting import IMeeting
+from plonemeeting.core.utils import get_dx_field
 from zope.component import adapter
 from zope.component import queryMultiAdapter
 from zope.interface import implementer
@@ -55,7 +55,7 @@ class BaseSerializeMeetingToJson(object):
         """ """
         # add some formatted values
         tool = api.portal.get_tool('portal_plonemeeting')
-        # Products.PloneMeeting 4.1/4.2 compatibility
+        # plonemeeting.core 4.1/4.2 compatibility
         if "*" in additional_values or "formatted_assembly" in additional_values:
             result["formatted_assembly"] = self.context.get_assembly(striked=True)
         if "*" in additional_values or "formatted_date" in additional_values:

@@ -1,17 +1,20 @@
 # -*- coding: utf-8 -*-
 
+from Acquisition import aq_base
 from imio.helpers.content import uuidsToObjects
 from plone import api
 from plone.restapi.interfaces import ISerializeToJson
 from plone.restapi.interfaces import ISerializeToJsonSummary
-from plonemeeting.restapi.serializer.base import BaseATSerializeFolderToJson
+from plonemeeting.restapi.deserializer.dxcontent import _dx_to_at
+from plonemeeting.restapi.serializer.base import BaseDXSerializeFolderToJson
+from plonemeeting.core.content.meetingconfig import _at_to_dx
 from plonemeeting.restapi.serializer.base import serialize_attendees
 from plonemeeting.restapi.serializer.base import serialize_extra_include_annexes
 from plonemeeting.restapi.serializer.base import serialize_pod_templates
 from plonemeeting.restapi.serializer.summary import PMBrainJSONSummarySerializer
 from plonemeeting.restapi.utils import build_catalog_query
-from Products.PloneMeeting.interfaces import IMeetingItem
-from Products.PloneMeeting.utils import get_internal_number
+from plonemeeting.core.interfaces import IMeetingItem
+from plonemeeting.core.utils import get_internal_number
 from zope.component import adapter
 from zope.interface import implementer
 from zope.interface import Interface
@@ -19,6 +22,43 @@ from zope.interface import Interface
 
 class BaseSerializeItemToJson(object):
     """ """
+
+    def _get_readable_fields(self, obj, field_names=[]):
+        """metadata_fields are given using the external (AT camelCase) names."""
+        field_names = [_at_to_dx(name) for name in field_names or []]
+        return super(BaseSerializeItemToJson, self)._get_readable_fields(
+            obj, field_names=field_names)
+
+    def _include_fields(self, obj):
+        """Serialized fields keep the external (AT camelCase) names."""
+        result = super(BaseSerializeItemToJson, self)._include_fields(obj)
+        return {_dx_to_at(field_name): value
+                for field_name, value in result.items()}
+
+    def _include_choices_for(self, obj):
+        """The ..__choices keys keep the external (AT camelCase) names."""
+        result = super(BaseSerializeItemToJson, self)._include_choices_for(obj)
+        suffix = "__choices"
+        return {(_dx_to_at(key[:-len(suffix)]) + suffix)
+                if key.endswith(suffix) else key: value
+                for key, value in result.items()}
+
+    def _after_include_fields(self, obj, result):
+        """"creators" and "id" are not DX schema fields (no IOwnership
+           behavior), include them like in the AT era (AT schema fields)."""
+        if self.fullobjects or "creators" in self.metadata_fields:
+            result["creators"] = list(obj.listCreators())
+        if self.fullobjects or "id" in self.metadata_fields:
+            result["id"] = obj.getId()
+        # "externalIdentifier" was an archetypes.schemaextender field
+        # (imio.pm.ws), it is a plain attribute now
+        if self.fullobjects or "externalIdentifier" in self.metadata_fields:
+            result["externalIdentifier"] = getattr(
+                aq_base(obj), "externalIdentifier", "")
+        # AT itemNumber field had a default of 0 (item not in a meeting)
+        if result.get("item_number", "") is None:
+            result["item_number"] = 0
+        return super(BaseSerializeItemToJson, self)._after_include_fields(obj, result)
 
     def _available_extra_includes(self, result):
         """ """
@@ -183,7 +223,7 @@ class BaseSerializeItemToJson(object):
 
 @implementer(ISerializeToJson)
 @adapter(IMeetingItem, Interface)
-class SerializeToJson(BaseSerializeItemToJson, BaseATSerializeFolderToJson):
+class SerializeToJson(BaseSerializeItemToJson, BaseDXSerializeFolderToJson):
     """ """
 
     def _include_fields(self, obj):

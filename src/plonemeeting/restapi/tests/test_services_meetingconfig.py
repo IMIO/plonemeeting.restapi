@@ -19,7 +19,7 @@ class testServiceConfig(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            response.json(), {u"message": CONFIG_ID_ERROR, u"type": u"BadRequest"}
+            self.error_json(response), {"message": CONFIG_ID_ERROR, "type": "BadRequest"}
         )
         endpoint_url += "?config_id={0}".format(self.meetingConfig.getId())
         response = self.api_session.get(endpoint_url)
@@ -31,8 +31,8 @@ class testServiceConfig(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            response.json(),
-            {u"message": CONFIG_ID_NOT_FOUND_ERROR % "unknown", u"type": u"BadRequest"},
+            self.error_json(response),
+            {"message": CONFIG_ID_NOT_FOUND_ERROR % "unknown", "type": "BadRequest"},
         )
 
     def test_restapi_config_endpoint(self):
@@ -93,13 +93,13 @@ class testServiceConfig(BaseTestCase):
         self.assertEqual(response.status_code, 200, response.content)
         json = response.json()
         categories = json["extra_include_categories"]
-        self.assertEqual(categories[0]["id"], u"deployment")
-        self.assertEqual(categories[0]["@type"], u"meetingcategory")
+        self.assertEqual(categories[0]["id"], "deployment")
+        self.assertEqual(categories[0]["@type"], "meetingcategory")
         self.assertEqual(categories[0]["enabled"], True)
         self.assertEqual(categories[0]["review_state"], None)
         # disabled categories are also returned
-        self.assertEqual(categories[-2]["id"], u"marketing")
-        self.assertEqual(categories[-2]["@type"], u"meetingcategory")
+        self.assertEqual(categories[-2]["id"], "marketing")
+        self.assertEqual(categories[-2]["@type"], "meetingcategory")
         self.assertEqual(categories[-2]["enabled"], False)
         self.assertEqual(categories[-2]["review_state"], None)
 
@@ -114,12 +114,12 @@ class testServiceConfig(BaseTestCase):
         json = response.json()
         classifiers = json["extra_include_classifiers"]
         self.assertEqual(len(classifiers), 3)
-        self.assertEqual(classifiers[0]["id"], u"classifier1")
-        self.assertEqual(classifiers[0]["@type"], u"meetingcategory")
+        self.assertEqual(classifiers[0]["id"], "classifier1")
+        self.assertEqual(classifiers[0]["@type"], "meetingcategory")
         self.assertEqual(classifiers[0]["enabled"], True)
         self.assertEqual(classifiers[0]["review_state"], None)
-        self.assertEqual(classifiers[1]["id"], u"classifier2")
-        self.assertEqual(classifiers[2]["id"], u"classifier3")
+        self.assertEqual(classifiers[1]["id"], "classifier2")
+        self.assertEqual(classifiers[2]["id"], "classifier3")
 
     def test_restapi_config_extra_include_pod_templates(self):
         """@config"""
@@ -133,10 +133,10 @@ class testServiceConfig(BaseTestCase):
         self.assertEqual(response.status_code, 200, response.content)
         json = response.json()
         pod_templates = json["extra_include_pod_templates"]
-        self.assertEqual(pod_templates[0]["id"], u"styles1")
-        self.assertEqual(pod_templates[0]["@type"], u"StyleTemplate")
-        self.assertEqual(pod_templates[4]["id"], u"itemTemplate")
-        self.assertEqual(pod_templates[4]["@type"], u"ConfigurablePODTemplate")
+        self.assertEqual(pod_templates[0]["id"], "styles1")
+        self.assertEqual(pod_templates[0]["@type"], "StyleTemplate")
+        self.assertEqual(pod_templates[4]["id"], "itemTemplate")
+        self.assertEqual(pod_templates[4]["@type"], "ConfigurablePODTemplate")
         itemTemplate = cfg.podtemplates.itemTemplate
         self.assertEqual(len(pod_templates), 7)
         self.assertTrue(itemTemplate.Title() in [template['title'] for template in pod_templates])
@@ -162,8 +162,8 @@ class testServiceConfig(BaseTestCase):
         self.assertEqual(response.status_code, 200, response.content)
         json = response.json()
         searches = json["extra_include_searches"]
-        self.assertEqual(searches[0]["id"], u"searchmyitems")
-        self.assertEqual(searches[0]["@type"], u"DashboardCollection")
+        self.assertEqual(searches[0]["id"], "searchmyitems")
+        self.assertEqual(searches[0]["@type"], "DashboardCollection")
         # include_items is set to False specifically
         self.assertFalse("items" in searches[0])
         searchmyitems = cfg.searches.searches_items.searchmyitems
@@ -178,8 +178,8 @@ class testServiceConfig(BaseTestCase):
         self.assertEqual(response.status_code, 200, response.content)
         json = response.json()
         searches = json["extra_include_searches"]
-        self.assertNotEqual(searches[0]["id"], u"searchmyitems")
-        self.assertEqual(searches[0]["@type"], u"DashboardCollection")
+        self.assertNotEqual(searches[0]["id"], "searchmyitems")
+        self.assertEqual(searches[0]["@type"], "DashboardCollection")
         self.assertFalse(searchmyitems.Title() in [search['title'] for search in searches])
 
     def test_restapi_config_extra_include_proposing_groups(self):
@@ -212,7 +212,7 @@ class testServiceConfig(BaseTestCase):
         """@config extra_include=groups_in_charge"""
         cfg = self.meetingConfig
         cfg_id = cfg.getId()
-        self._enableField('groupsInCharge')
+        self._enableField('groups_in_charge')
         transaction.commit()
         endpoint_url_pattern = "{0}/@config?config_id={1}&extra_include={2}"
         endpoint_url = endpoint_url_pattern.format(self.portal_url, cfg_id, "groups_in_charge")
@@ -227,7 +227,7 @@ class testServiceConfig(BaseTestCase):
         """@config extra_include_fullobjects"""
         cfg = self.meetingConfig
         cfg_id = cfg.getId()
-        self._enableField(('category', 'groupsInCharge'))
+        self._enableField(('category', 'groups_in_charge'))
         cfg_id = cfg.getId()
         transaction.commit()
         endpoint_url_pattern = "{0}/@config?config_id={1}&extra_include={2}" \

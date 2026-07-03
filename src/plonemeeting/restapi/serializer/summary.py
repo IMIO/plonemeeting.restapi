@@ -38,12 +38,39 @@ class PMBrainJSONSummarySerializer(DefaultJSONSummarySerializer, ContentSerializ
 
     def __call__(self):
         """ """
-        result = super(PMBrainJSONSummarySerializer, self).__call__()
+        try:
+            result = super(PMBrainJSONSummarySerializer, self).__call__()
+        except KeyError:
+            # the brain object does not exist anymore (lost brain),
+            # Zope 5 raises KeyError when waking such a brain up,
+            # serialize what we can from the brain metadata only
+            result = self._serialize_lost_brain()
 
         # call _init so elements like self.fullobjects are initialized
         self._init()
 
         result = self._after__call__(self.context, result)
+        return result
+
+    def _serialize_lost_brain(self):
+        """Serialize a brain which object was deleted without unindex,
+           only using catalog metadata."""
+        from plone.restapi.serializer.converters import json_compatible
+        brain = self.context
+        result = {}
+        for field in self.metadata_fields():
+            if field.startswith("_") or field in self.blocklisted_attributes:
+                continue
+            accessor = self.field_accessors.get(field, field)
+            value = getattr(brain, accessor, None)
+            try:
+                if callable(value):
+                    value = value()
+            except Exception:
+                value = None
+            if field == "@type" and value is None:
+                value = brain.portal_type
+            result[field] = json_compatible(value)
         return result
 
 

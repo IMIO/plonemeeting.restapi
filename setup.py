@@ -12,7 +12,7 @@ long_description = "\n\n".join(
 setup(
     name="plonemeeting.restapi",
     version="2.8.dev0",
-    description="Extended rest api service for Products.PloneMeeting usecases",
+    description="Extended rest api service for plonemeeting.core usecases",
     long_description=long_description,
     # Get more from https://pypi.python.org/pypi?%3Aaction=list_classifiers
     classifiers=[
@@ -39,13 +39,16 @@ setup(
         # -*- Extra requirements: -*-
         "setuptools",
         "beautifulsoup4",
-        "Products.PloneMeeting",
+        "plonemeeting.core",
         "imio.restapi>=1.0a12",
         "plone.restapi>=7.8.0",
     ],
     extras_require={
         "test": ["plone.restapi[test]",
-                 "Products.PloneMeeting[test]",
+                 "plonemeeting.core[test]",
+                 # the annex/annexDecision FTIs declare the IScanFields
+                 # behavior (scan_id is part of the REST contract)
+                 "collective.dms.scanbehavior",
                  ], },
     entry_points="""
     [z3c.autoinclude.plugin]

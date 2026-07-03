@@ -22,8 +22,8 @@ from plonemeeting.restapi.tests.config import base64_pdf_data
 from plonemeeting.restapi.utils import IN_NAME_OF_UNAUTHORIZED
 from plonemeeting.restapi.utils import IN_NAME_OF_USER_NOT_FOUND
 from Products.CMFPlone.utils import safe_unicode
-from Products.PloneMeeting.tests.PloneMeetingTestCase import DEFAULT_USER_PASSWORD
-from Products.PloneMeeting.utils import get_annexes
+from plonemeeting.core.tests.PloneMeetingTestCase import DEFAULT_USER_PASSWORD
+from plonemeeting.core.utils import get_annexes
 
 import pytz
 import transaction
@@ -45,8 +45,8 @@ class testServiceAdd(BaseTestCase):
         response = self.api_session.post(endpoint_url, json={"config_id": "unknown"})
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            response.json(),
-            {u"message": CONFIG_ID_NOT_FOUND_ERROR % "unknown", u"type": u"BadRequest"},
+            self.error_json(response),
+            {"message": CONFIG_ID_NOT_FOUND_ERROR % "unknown", "type": "BadRequest"},
         )
 
     def test_restapi_add_item_required_params(self):
@@ -59,7 +59,7 @@ class testServiceAdd(BaseTestCase):
         transaction.commit()
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            response.json(), {u"message": CONFIG_ID_ERROR, u"type": u"BadRequest"}
+            self.error_json(response), {"message": CONFIG_ID_ERROR, "type": "BadRequest"}
         )
         response = self.api_session.post(
             endpoint_url,
@@ -95,9 +95,9 @@ class testServiceAdd(BaseTestCase):
         transaction.begin()
         self.assertEqual(response.status_code, 400, response.content)
         self.assertEqual(
-            response.json(),
-            {u"message": ORG_FIELD_VALUE_ERROR % ("wrong-id", "proposingGroup"),
-             u"type": u"BadRequest"}
+            self.error_json(response),
+            {"message": ORG_FIELD_VALUE_ERROR % ("wrong-id", "proposingGroup"),
+             "type": "BadRequest"}
         )
 
     def test_restapi_add_item_optional_fields(self):
@@ -112,14 +112,14 @@ class testServiceAdd(BaseTestCase):
             "proposingGroup": self.developers_uid,
             "title": "My item",
             "category": "development",
-            "notes": u"<p>My notes</p>",
+            "notes": "<p>My notes</p>",
         }
         response = self.api_session.post(endpoint_url, json=json)
         transaction.begin()
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            response.json(),
-            {u"message": OPTIONAL_FIELD_ERROR % "category", u"type": u"BadRequest"}
+            self.error_json(response),
+            {"message": OPTIONAL_FIELD_ERROR % "category", "type": "BadRequest"}
         )
         self._enableField('category')
         transaction.commit()
@@ -127,8 +127,8 @@ class testServiceAdd(BaseTestCase):
         transaction.begin()
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            response.json(),
-            {u"message": OPTIONAL_FIELD_ERROR % "notes", u"type": u"BadRequest"}
+            self.error_json(response),
+            {"message": OPTIONAL_FIELD_ERROR % "notes", "type": "BadRequest"}
         )
         self._enableField("notes")
         transaction.commit()
@@ -155,7 +155,7 @@ class testServiceAdd(BaseTestCase):
             "proposingGroup": self.developers_uid,
             "title": "My item",
             "category": "development",
-            "notes": u"<p>My notes</p>",
+            "notes": "<p>My notes</p>",
             "ignore_not_used_data": True
         }
         response = self.api_session.post(endpoint_url, json=json)
@@ -174,8 +174,8 @@ class testServiceAdd(BaseTestCase):
            uids may receive organizations ids instead to ease use by externals."""
         cfg = self.meetingConfig
         cfg.setOrderedGroupsInCharge([self.vendors_uid])
-        self._enableField("groupsInCharge")
-        self._enableField("associatedGroups")
+        self._enableField("groups_in_charge")
+        self._enableField("associated_groups")
         self.changeUser("pmManager")
         transaction.commit()
         endpoint_url = "{0}/@item".format(self.portal_url)
@@ -206,7 +206,7 @@ class testServiceAdd(BaseTestCase):
             item.getAssociatedGroups(),
             (self.vendors_uid, self.developers_uid, self.orgOutside2_uid, self.orgOutside1_uid)
         )
-        self.assertEqual(item.getOptionalAdvisers(), (self.vendors_uid,))
+        self.assertEqual(item.getOptionalAdvisers(), [self.vendors_uid])
         self.assertTrue(self.vendors_uid in item.adviceIndex)
 
     def test_restapi_add_item_can_not_use_org_outside_own_org(self):
@@ -214,8 +214,8 @@ class testServiceAdd(BaseTestCase):
            associatedGroups field (tested in test_restapi_add_item_org_fields)."""
         cfg = self.meetingConfig
         cfg.setOrderedGroupsInCharge([self.vendors_uid])
-        self._enableField("groupsInCharge")
-        self._enableField("associatedGroups")
+        self._enableField("groups_in_charge")
+        self._enableField("associated_groups")
         self.changeUser("pmManager")
         transaction.commit()
         endpoint_url = "{0}/@item".format(self.portal_url)
@@ -230,15 +230,15 @@ class testServiceAdd(BaseTestCase):
         response = self.api_session.post(endpoint_url, json=json)
         self.assertEqual(response.status_code, 400, response.content)
         self.assertEqual(
-            response.json(),
-            {u'message': u'[{\'field\': \'groupsInCharge\', \'message\': '
-             u'u"Values [\'%s\'] are not allowed for vocabulary of element Groups in charge.", '
-             u'\'error\': \'ValidationError\'}, {\'field\': \'optionalAdvisers\', '
-             u'\'message\': u"Values [\'%s\'] are not allowed for vocabulary of element Optional advisers.", '
-             u'\'error\': \'ValidationError\'}, {\'field\': \'preferredMeeting\', \'message\': '
-             u'u"Values [\'unknown_uid\'] are not allowed for vocabulary of element Preferred meeting.", '
-             u'\'error\': \'ValidationError\'}]' % (self.orgOutside1_uid, self.orgOutside1_uid),
-             u'type': u'BadRequest'})
+            self.error_json(response),
+            {'message': '[{\'field\': \'groupsInCharge\', \'message\': '
+             '"Values [\'%s\'] are not allowed for vocabulary of element Groups in charge.", '
+             '\'error\': \'ValidationError\'}, {\'field\': \'preferredMeeting\', \'message\': '
+             '"Values [\'unknown_uid\'] are not allowed for vocabulary of element Preferred meeting.", '
+             '\'error\': \'ValidationError\'}, {\'field\': \'optionalAdvisers\', '
+             '\'message\': "Values [\'%s\'] are not allowed for vocabulary of element Optional advisers.", '
+             '\'error\': \'ValidationError\'}]' % (self.orgOutside1_uid, self.orgOutside1_uid),
+             'type': 'BadRequest'})
         # if preferredMeeting set to None, then created item will use ITEM_NO_PREFERRED_MEETING_VALUE
         json["preferredMeeting"] = None
         # check for groupsInCharge
@@ -246,17 +246,17 @@ class testServiceAdd(BaseTestCase):
         response = self.api_session.post(endpoint_url, json=json)
         self.assertEqual(response.status_code, 400, response.content)
         self.assertEqual(
-            response.json(),
-            {u'message': u'[{\'field\': \'groupsInCharge\', \'message\': u"Values [\'%s\'] '
-             u'are not allowed for vocabulary of element Groups in charge.", '
-             u'\'error\': \'ValidationError\'}]' % self.orgOutside1_uid,
-             u'type': u'BadRequest'})
+            self.error_json(response),
+            {'message': '[{\'field\': \'groupsInCharge\', \'message\': "Values [\'%s\'] '
+             'are not allowed for vocabulary of element Groups in charge.", '
+             '\'error\': \'ValidationError\'}]' % self.orgOutside1_uid,
+             'type': 'BadRequest'})
         # fix everything
         json["groupsInCharge"] = [self.vendors.getId()]
         response = self.api_session.post(endpoint_url, json=json)
         self.assertEqual(response.status_code, 201, response.content)
         self.assertEqual(response.json()["preferredMeeting"],
-                         {u'token': u'whatever', u'title': u'No preference'})
+                         {'token': 'whatever', 'title': 'Any meeting'})
 
     def test_restapi_add_item_wf_transitions_present(self):
         """When creating an item, we may define "wf_transitions"
@@ -298,10 +298,10 @@ class testServiceAdd(BaseTestCase):
         transaction.begin()
         self.assertEqual(response.status_code, 401, response.content)
         self.assertEqual(
-            response.json(),
+            self.error_json(response),
             {
-                u"message": IN_NAME_OF_UNAUTHORIZED % ("pmCreator1", "pmCreator2"),
-                u"type": u"Unauthorized",
+                "message": IN_NAME_OF_UNAUTHORIZED % ("pmCreator1", "pmCreator2"),
+                "type": "Unauthorized",
             },
         )
         # user must exist
@@ -310,8 +310,8 @@ class testServiceAdd(BaseTestCase):
         response = self.api_session.post(endpoint_url, json=json)
         transaction.begin()
         self.assertEqual(
-            response.json(),
-            {u"message": IN_NAME_OF_USER_NOT_FOUND % "unknown", u"type": u"BadRequest"},
+            self.error_json(response),
+            {"message": IN_NAME_OF_USER_NOT_FOUND % "unknown", "type": "BadRequest"},
         )
         # now as MeetingManager for pmCreator2
         json["in_name_of"] = "pmCreator2"
@@ -320,7 +320,7 @@ class testServiceAdd(BaseTestCase):
         self.assertEqual(response.status_code, 201, response.content)
         # item was created in the pmCreator2 folder
         response_json = response.json()
-        self.assertEqual(response_json["creators"], [u"pmCreator2"])
+        self.assertEqual(response_json["creators"], ["pmCreator2"])
         self.assertTrue("Members/pmCreator2/mymeetings" in response_json["@id"])
 
     def test_restapi_add_item_external_identifier(self):
@@ -351,7 +351,7 @@ class testServiceAdd(BaseTestCase):
         """Make sure we can create an item with internalNotes, as this field
            is protected by specific permission/role."""
         cfg = self.meetingConfig
-        self._enableField("internalNotes")
+        self._enableField("internal_notes")
         self._activate_config('itemInternalNotesEditableBy',
                               'suffix_proposing_group_creators',
                               keep_existing=False)
@@ -362,28 +362,29 @@ class testServiceAdd(BaseTestCase):
             "config_id": cfg.getId(),
             "proposingGroup": self.developers.getId(),
             "title": "My item",
-            "internalNotes": u"<p>My internal notes.</p>"
+            "internalNotes": "<p>My internal notes.</p>"
         }
         self.api_session.auth = ("pmCreator1", DEFAULT_USER_PASSWORD)
         response = self.api_session.post(endpoint_url, json=json)
         self.assertEqual(response.status_code, 201, response.content)
         self.assertEqual(
             response.json()["internalNotes"],
-            {u'data': u"<p>My internal notes.</p>",
-             u'content-type': u'text/html'})
+            {'data': "<p>My internal notes.</p>",
+             'content-type': 'text/html',
+             'encoding': 'utf-8'})
         # as we need proposingGroup in data when using internalNotes
         # check that the code handles proposingGroup not being in data
         json.pop("proposingGroup")
         response = self.api_session.post(endpoint_url, json=json)
         self.assertEqual(response.status_code, 400, response.content)
         self.assertEqual(
-            response.json(),
+            self.error_json(response),
             {
-                u'message':
-                    u"[{'field': 'proposingGroup', 'message': u'A proposing group is required.', "
-                    u"'error': 'ValidationError'}]",
-                u'type':
-                    u'BadRequest'}
+                'message':
+                    "[{'field': 'proposingGroup', 'message': 'A proposing group is required.', "
+                    "'error': 'ValidationError'}]",
+                'type':
+                    'BadRequest'}
         )
 
     def test_restapi_add_item_ignore_validation_for(self):
@@ -406,10 +407,10 @@ class testServiceAdd(BaseTestCase):
         response = self.api_session.post(endpoint_url, json=json)
         self.assertEqual(response.status_code, 400, response.content)
         self.assertEqual(
-            response.json(),
-            {u'message': u"[{'field': 'category', 'message': u'Please select a category.', "
-                         u"'error': 'ValidationError'}]",
-             u'type': u'BadRequest'}
+            self.error_json(response),
+            {'message': "[{'field': 'category', 'message': 'Please select a category.', "
+                         "'error': 'ValidationError'}]",
+             'type': 'BadRequest'}
         )
         # when using "ignore_validation_for", some required fields
         # validation may not be bypassed
@@ -418,11 +419,11 @@ class testServiceAdd(BaseTestCase):
         response = self.api_session.post(endpoint_url, json=json)
         self.assertEqual(response.status_code, 400, response.content)
         self.assertEqual(
-            response.json(),
+            self.error_json(response),
             {
-                u"message":
+                "message":
                     IGNORE_VALIDATION_FOR_REQUIRED_ERROR % "title, proposingGroup",
-                u"type": u"BadRequest",
+                "type": "BadRequest",
             }
         )
         # when using "ignore_validation_for", only empty values
@@ -432,10 +433,10 @@ class testServiceAdd(BaseTestCase):
         response = self.api_session.post(endpoint_url, json=json)
         self.assertEqual(response.status_code, 400, response.content)
         self.assertEqual(
-            response.json(),
+            self.error_json(response),
             {
-                u"message": IGNORE_VALIDATION_FOR_VALUED_ERROR % "category",
-                u"type": u"BadRequest",
+                "message": IGNORE_VALIDATION_FOR_VALUED_ERROR % "category",
+                "type": "BadRequest",
             }
         )
         # use "ignore_validation_for" correctly
@@ -452,8 +453,8 @@ class testServiceAdd(BaseTestCase):
         self.assertEqual(response.status_code, 201, response.content)
         pmFolder = self.getMeetingFolder()
         item = pmFolder.objectValues()[-1]
-        self.assertEqual(item.getCategory(), "")
-        self.assertEqual(item.getClassifier(), "")
+        self.assertFalse(item.getCategory())
+        self.assertFalse(item.getClassifier())
         # a warning was added nevertheless
         self.assertEqual(response.json()['@warnings'],
                          [IGNORE_VALIDATION_FOR_WARNING %
@@ -503,9 +504,9 @@ class testServiceAdd(BaseTestCase):
         response = self.api_session.post(endpoint_url, json=json)
         self.assertEqual(response.status_code, 400, response.content)
         self.assertEqual(
-            response.json(),
-            {u"message": ANNEX_CONTENT_CATEGORY_ERROR % "wrong-annex",
-             u"type": u"BadRequest"}
+            self.error_json(response),
+            {"message": ANNEX_CONTENT_CATEGORY_ERROR % "wrong-annex",
+             "type": "BadRequest"}
         )
         # add annex to item correctly
         json["content_category"] = "item-annex"
@@ -517,7 +518,7 @@ class testServiceAdd(BaseTestCase):
         json.pop("content_category")
         response = self.api_session.post(endpoint_url, json=json)
         self.assertEqual(response.status_code, 201, response.content)
-        self.assertEqual(response.json()["content_category"]["title"], u'Financial analysis')
+        self.assertEqual(response.json()["content_category"]["title"], 'Financial analysis')
         # add annexDecision to item correctly
         json["content_category"] = "decision-annex"
         json["decision_related"] = True
@@ -530,9 +531,9 @@ class testServiceAdd(BaseTestCase):
         response = self.api_session.post(endpoint_url, json=json)
         self.assertEqual(response.status_code, 400, response.content)
         self.assertEqual(
-            response.json(),
-            {u"message": ANNEX_DECISION_RELATED_NOT_ITEM_ERROR,
-             u"type": u"BadRequest"}
+            self.error_json(response),
+            {"message": ANNEX_DECISION_RELATED_NOT_ITEM_ERROR,
+             "type": "BadRequest"}
         )
         # add annex to meeting correctly
         json["decision_related"] = False
@@ -569,10 +570,12 @@ class testServiceAdd(BaseTestCase):
         pmFolder = self.getMeetingFolder()
         item1 = pmFolder.objectValues()[-1]
         # decision was cleaned
+        # DX: compare the stored raw value, the getDecision() accessor
+        # returns the text/x-html-safe output transform
         self.assertEqual(
-            item1.getDecision(),
-            '<p><span class="ms-class">Hello, \xc2\xa0 la d\xc3\xa9cision '
-            '\xc3\xa9tait longue!</span><br /><strong></strong></p>')
+            item1.decision.raw,
+            '<p><span class="ms-class">Hello, \xa0 la d\xc3\xa9cision '
+            '\xc3\xa9tait longue!</span><br><strong></strong></p>')
         # create item with clean_html=False
         json['clean_html'] = False
         response = self.api_session.post(endpoint_url, json=json)
@@ -580,7 +583,8 @@ class testServiceAdd(BaseTestCase):
         self.assertEqual(response.status_code, 201, response.content)
         # decision was not cleaned
         item2 = pmFolder.objectValues()[-1]
-        self.assertEqual(item2.getDecision(), dirty_html)
+        self.assertEqual(item2.decision.raw,
+                         dirty_html.replace('&#xa0;', '\xa0'))
 
     def test_restapi_add_clean_meeting(self):
         """When creating an meeting, HTML will be cleaned by default."""
@@ -608,7 +612,7 @@ class testServiceAdd(BaseTestCase):
         # dirty_html was cleaned
         self.assertEqual(
             meeting.observations.raw,
-            u'<p><span class="ms-class">\xa0 hello h\xe9h\xe9</span></p>')
+            '<p><span class="ms-class">\xa0 hello h\xc3\xa9h\xc3\xa9</span></p>')
         # this fails with AT Meeting because mimetype is considered text/plain
         # create meeting with clean_html=False
         json['clean_html'] = False
@@ -622,17 +626,17 @@ class testServiceAdd(BaseTestCase):
         meeting2 = object_values(pmFolder, "Meeting")[-1]
         # the "&#xa0;" is replaced by "\xa0" by Plone but could also
         # be removed while using appy.pod pre processor
-        meeting_dirty_html = safe_unicode(dirty_html).replace(u'&#xa0;', u'\xa0')
+        meeting_dirty_html = safe_unicode(dirty_html).replace('&#xa0;', '\xa0')
         self.assertEqual(meeting2.observations.raw, meeting_dirty_html)
         # trying to add meeting with same date will fail
         response = self.api_session.post(endpoint_url, json=json)
         self.assertEqual(response.status_code, 400, response.content)
         self.assertEqual(
-            response.json(),
-            {u'message': u"[{'message': 'A meeting having the same date and hour "
-                u"already exists. Please choose another date and/or hour.', "
-                u"'error': 'ValidationError'}]",
-             u'type': u'BadRequest'})
+            self.error_json(response),
+            {'message': "[{'error': 'ValidationError', "
+                "'message': 'A meeting having the same date and hour "
+                "already exists. Please choose another date and/or hour.'}]",
+             'type': 'BadRequest'})
 
     def test_restapi_add_item_can_not_create_empty(self):
         """Test that an empty item can not be created."""
@@ -644,17 +648,17 @@ class testServiceAdd(BaseTestCase):
         transaction.begin()
         self.assertEqual(response.status_code, 400, response.content)
         self.assertEqual(
-            response.json(),
-            {u'message':
-                u"[{'field': 'proposingGroup', 'message': u'A proposing group is required.', "
-                u"'error': 'ValidationError'}, {'field': 'title', 'message': u'Purpose is required, "
-                u"please correct.', 'error': 'ValidationError'}]", u'type': u'BadRequest'}
+            self.error_json(response),
+            {'message':
+                "[{'field': 'proposingGroup', 'message': 'A proposing group is required.', "
+                "'error': 'ValidationError'}, {'field': 'title', 'message': "
+                "'Required input is missing.', 'error': 'ValidationError'}]", 'type': 'BadRequest'}
         )
 
     def test_restapi_add_item_manually_linked_items(self):
         """Create an item and link it to another item using MeetingItem.manuallyLinkedItems."""
         cfg = self.meetingConfig
-        self._enableField("manuallyLinkedItems")
+        self._enableField("manually_linked_items")
         transaction.commit()
         self.changeUser("pmManager")
         endpoint_url = "{0}/@item".format(self.portal_url)
@@ -795,10 +799,10 @@ class testServiceAddWithAnnexes(BaseTestCase):
         transaction.begin()
         self.assertEqual(response.status_code, 400, response.content)
         self.assertEqual(
-            response.json(),
+            self.error_json(response),
             {
-                u"message": ANNEX_CONTENT_CATEGORY_ERROR % "unknown",
-                u"type": u"BadRequest",
+                "message": ANNEX_CONTENT_CATEGORY_ERROR % "unknown",
+                "type": "BadRequest",
             }
         )
 
@@ -835,10 +839,10 @@ class testServiceAddWithAnnexes(BaseTestCase):
             transaction.commit()
             self.assertEqual(response.status_code, 400, response.content)
         self.assertEqual(
-            response.json(),
+            self.error_json(response),
             {
-                u"message": ANNEX_CONTENT_CATEGORY_ERROR % "unknown",
-                u"type": u"BadRequest",
+                "message": ANNEX_CONTENT_CATEGORY_ERROR % "unknown",
+                "type": "BadRequest",
             }
         )
 
@@ -875,10 +879,10 @@ class testServiceAddWithAnnexes(BaseTestCase):
         transaction.commit()
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            response.json(),
-            {u'message': u"[{'message': 'You must select a PDF file!', "
-                         u"'error': 'ValidationError'}]",
-             u'type': u'BadRequest'}
+            self.error_json(response),
+            {'message': "[{'error': 'ValidationError', "
+                         "'message': 'You must select a PDF file!'}]",
+             'type': 'BadRequest'}
         )
         # fix annex1 annex type
         json['__children__'][0]["content_category"] = "item-annex"
@@ -909,7 +913,7 @@ class testServiceAddWithAnnexes(BaseTestCase):
     def test_restapi_add_item_with_internal_number(self):
         """When creating an item and using internal_number, it is correctly incremented."""
         cfg = self.meetingConfig
-        set_settings({cfg.getItemTypeName(): {'u': False, 'nb': 5, 'expr': u'number'}})
+        set_settings({cfg.getItemTypeName(): {'u': False, 'nb': 5, 'expr': 'number'}})
         transaction.commit()
         self.changeUser("pmManager")
         endpoint_url = "{0}/@item".format(self.portal_url)

@@ -2,7 +2,7 @@
            i18n_domain="plonemeeting.restapi">
 
     <include file="configure.zcml"/>
-    <include package="Products.PloneMeeting" />
+    <include package="plonemeeting.core" />
     <include package="imio.restapi" />
     <include package="plonemeeting.restapi" />
 

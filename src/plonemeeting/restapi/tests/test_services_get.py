@@ -9,8 +9,8 @@ from plonemeeting.restapi.utils import IN_NAME_OF_UNAUTHORIZED
 from plonemeeting.restapi.utils import UID_NOT_ACCESSIBLE_ERROR
 from plonemeeting.restapi.utils import UID_NOT_ACCESSIBLE_IN_NAME_OF_ERROR
 from plonemeeting.restapi.utils import UID_NOT_FOUND_ERROR
-from Products.PloneMeeting.config import NO_TRIGGER_WF_TRANSITION_UNTIL
-from Products.PloneMeeting.tests.PloneMeetingTestCase import DEFAULT_USER_PASSWORD
+from plonemeeting.core.config import NO_TRIGGER_WF_TRANSITION_UNTIL
+from plonemeeting.core.tests.PloneMeetingTestCase import DEFAULT_USER_PASSWORD
 
 import transaction
 
@@ -47,7 +47,7 @@ class testServiceGetUid(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 400, response.content)
         self.assertEqual(
-            response.json(), {u"message": UID_REQUIRED_ERROR, u"type": u"BadRequest"}
+            self.error_json(response), {"message": UID_REQUIRED_ERROR, "type": "BadRequest"}
         )
         endpoint_url += "?UID={0}".format(self.item1_uid)
         response = self.api_session.get(endpoint_url)
@@ -72,8 +72,8 @@ class testServiceGetUid(BaseTestCase):
         endpoint_url = "{0}/@get?UID=unknown".format(self.portal_url)
         response = self.api_session.get(endpoint_url)
         self.assertEqual(
-            response.json(),
-            {u"message": UID_NOT_FOUND_ERROR % "unknown", u"type": u"BadRequest"},
+            self.error_json(response),
+            {"message": UID_NOT_FOUND_ERROR % "unknown", "type": "BadRequest"},
         )
 
     def test_restapi_get_uid_not_accessible(self):
@@ -83,11 +83,11 @@ class testServiceGetUid(BaseTestCase):
         self.api_session.auth = ("pmCreator1", DEFAULT_USER_PASSWORD)
         response = self.api_session.get(endpoint_url)
         self.assertEqual(
-            response.json(),
+            self.error_json(response),
             {
-                u"message": UID_NOT_ACCESSIBLE_ERROR % (
+                "message": UID_NOT_ACCESSIBLE_ERROR % (
                     self.item2_uid, self.meetingConfig.getId(), "pmCreator1"),
-                u"type": u"BadRequest",
+                "type": "BadRequest",
             },
         )
 
@@ -123,7 +123,7 @@ class testServiceGetUid(BaseTestCase):
         )
         response = self.api_session.get(endpoint_url)
         self.assertEqual(
-            response.json(), {u"message": UID_WRONG_TYPE_ERROR, u"type": u"BadRequest"}
+            self.error_json(response), {"message": UID_WRONG_TYPE_ERROR, "type": "BadRequest"}
         )
 
     def test_restapi_get_uid_meeting(self):
@@ -131,7 +131,7 @@ class testServiceGetUid(BaseTestCase):
         json = self._check_get_uid_endpoint(
             obj=self.meeting, endpoint_name="@meeting", query="&include_base_data=true")
         # date is included in base_data
-        self.assertEqual(json['date'], u'2021-09-23T10:00:00')
+        self.assertEqual(json['date'], '2021-09-23T10:00:00')
         # @type is included even when include_base_data is false
         # as it is necessary to check returned type, just check that is does not break
         self.assertTrue(
@@ -148,7 +148,7 @@ class testServiceGetUid(BaseTestCase):
         )
         response = self.api_session.get(endpoint_url)
         self.assertEqual(
-            response.json(), {u"message": UID_WRONG_TYPE_ERROR, u"type": u"BadRequest"}
+            self.error_json(response), {"message": UID_WRONG_TYPE_ERROR, "type": "BadRequest"}
         )
 
     def test_restapi_get_uid_fullobjects(self):
@@ -161,18 +161,18 @@ class testServiceGetUid(BaseTestCase):
         # summary data
         self.assertEqual(
             sorted(json.keys()),
-            [u'@extra_includes', u'@id', u'@type', u'UID', u'created',
-             u'description', u'enabled', u'id',
-             u'modified', u'review_state', u'title'])
+            ['@extra_includes', '@id', '@type', 'UID', 'created',
+             'description', 'enabled', 'id',
+             'modified', 'review_state', 'title', 'type_title'])
         # passing an extra_include will make it use the fullobjects serializer
         endpoint_url += "&extra_include=proposing_group"
         response = self.api_session.get(endpoint_url)
         json = response.json()
         self.assertEqual(
             sorted(json.keys()),
-            [u'@extra_includes', u'@id', u'@type', u'UID', u'created',
-             u'extra_include_proposing_group', u'id', u'modified',
-             u'review_state', u'title'])
+            ['@extra_includes', '@id', '@type', 'UID', 'created',
+             'extra_include_proposing_group', 'id', 'modified',
+             'review_state', 'title'])
         # fullobject is possible too
         endpoint_url += "&fullobjects"
         response = self.api_session.get(endpoint_url)
@@ -196,11 +196,11 @@ class testServiceGetUid(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 400, response.content)
         self.assertEqual(
-            response.json(),
+            self.error_json(response),
             {
-                u"message": UID_NOT_ACCESSIBLE_IN_NAME_OF_ERROR % (
+                "message": UID_NOT_ACCESSIBLE_IN_NAME_OF_ERROR % (
                     self.item2_uid, self.meetingConfig.getId(), "pmCreator1", "pmManager"),
-                u"type": u"BadRequest",
+                "type": "BadRequest",
             },
         )
         # must be MeetingManager to use in_name_of
@@ -208,10 +208,10 @@ class testServiceGetUid(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 401, response.content)
         self.assertEqual(
-            response.json(),
+            self.error_json(response),
             {
-                u"message": IN_NAME_OF_UNAUTHORIZED % ("pmCreator1", "pmCreator1"),
-                u"type": u"Unauthorized",
+                "message": IN_NAME_OF_UNAUTHORIZED % ("pmCreator1", "pmCreator1"),
+                "type": "Unauthorized",
             },
         )
         # when using in_name_of, the queried configs will be restricted to the
@@ -220,11 +220,11 @@ class testServiceGetUid(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 400, response.content)
         self.assertEqual(
-            response.json(),
+            self.error_json(response),
             {
-                u"message": UID_NOT_ACCESSIBLE_IN_NAME_OF_ERROR % (
+                "message": UID_NOT_ACCESSIBLE_IN_NAME_OF_ERROR % (
                     self.item2_uid, self.meetingConfig.getId(), "pmCreator1", "pmManager2"),
-                u"type": u"BadRequest",
+                "type": "BadRequest",
             },
         )
         # when using a config_id the power user is not MeetingManager for,
@@ -233,11 +233,11 @@ class testServiceGetUid(BaseTestCase):
         response = self.api_session.get(endpoint_url + "&config_id={0}".format(cfg_id))
         self.assertEqual(response.status_code, 401, response.content)
         self.assertEqual(
-            response.json(),
+            self.error_json(response),
             {
-                u"message": IN_NAME_OF_CONFIG_ID_UNAUTHORIZED % (
+                "message": IN_NAME_OF_CONFIG_ID_UNAUTHORIZED % (
                     "pmManager2", cfg_id, "pmCreator1"),
-                u"type": u"Unauthorized",
+                "type": "Unauthorized",
             },
         )
 
@@ -250,9 +250,9 @@ class testServiceGetUid(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         json = response.json()
         item_pod_template_json = json["extra_include_pod_templates"][0]
-        self.assertEqual(item_pod_template_json[u'@type'], u'ConfigurablePODTemplate')
-        self.assertEqual(item_pod_template_json[u'id'], u'itemTemplate')
-        self.assertEqual(item_pod_template_json[u'outputs'][0][u'format'], u'odt')
+        self.assertEqual(item_pod_template_json['@type'], 'ConfigurablePODTemplate')
+        self.assertEqual(item_pod_template_json['id'], 'itemTemplate')
+        self.assertEqual(item_pod_template_json['outputs'][0]['format'], 'odt')
         # Meeting
         endpoint_url = "{0}/@get?UID={1}&extra_include=pod_templates".format(
             self.portal_url, self.meeting_uid
@@ -260,9 +260,9 @@ class testServiceGetUid(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         json = response.json()
         meeting_pod_template_json = json["extra_include_pod_templates"][0]
-        self.assertEqual(meeting_pod_template_json[u'@type'], u'ConfigurablePODTemplate')
-        self.assertEqual(meeting_pod_template_json[u'id'], u'agendaTemplate')
-        self.assertEqual(meeting_pod_template_json[u'outputs'][0][u'format'], u'odt')
+        self.assertEqual(meeting_pod_template_json['@type'], 'ConfigurablePODTemplate')
+        self.assertEqual(meeting_pod_template_json['id'], 'agendaTemplate')
+        self.assertEqual(meeting_pod_template_json['outputs'][0]['format'], 'odt')
 
     def test_restapi_get_uid_extra_include_annexes(self):
         """Test the extra_include=annexes."""
@@ -290,9 +290,9 @@ class testServiceGetUid(BaseTestCase):
         json = response.json()
         item_annexes_json = json["extra_include_annexes"]
         self.assertEqual(len(item_annexes_json), 1)
-        self.assertEqual(item_annexes_json[0][u'@type'], u'annex')
-        self.assertEqual(item_annexes_json[0][u'UID'], item_annex.UID())
-        self.assertEqual(item_annexes_json[0][u'file'][u'filename'], u'FILE.txt')
+        self.assertEqual(item_annexes_json[0]['@type'], 'annex')
+        self.assertEqual(item_annexes_json[0]['UID'], item_annex.UID())
+        self.assertEqual(item_annexes_json[0]['file']['filename'], 'FILE.txt')
 
         # Meeting
         endpoint_url = endpoint_url_pattern.format(
@@ -302,9 +302,9 @@ class testServiceGetUid(BaseTestCase):
         json = response.json()
         meeting_annexes_json = json["extra_include_annexes"]
         self.assertEqual(len(meeting_annexes_json), 1)
-        self.assertEqual(meeting_annexes_json[0][u'@type'], u'annex')
-        self.assertEqual(meeting_annexes_json[0][u'UID'], meeting_annex.UID())
-        self.assertEqual(meeting_annexes_json[0][u'file'][u'filename'], u'FILE.txt')
+        self.assertEqual(meeting_annexes_json[0]['@type'], 'annex')
+        self.assertEqual(meeting_annexes_json[0]['UID'], meeting_annex.UID())
+        self.assertEqual(meeting_annexes_json[0]['file']['filename'], 'FILE.txt')
 
         # getting item or meeting annexes without fullobjects also includes
         # the annex file as annex file is returned in any case
@@ -317,9 +317,9 @@ class testServiceGetUid(BaseTestCase):
         json = response.json()
         item_annexes_json = json["extra_include_annexes"]
         self.assertEqual(len(item_annexes_json), 2)
-        self.assertEqual(item_annexes_json[0][u'@type'], u'annex')
-        self.assertEqual(item_annexes_json[0][u'UID'], item_annex.UID())
-        self.assertEqual(item_annexes_json[0][u'file'][u'filename'], u'FILE.txt')
+        self.assertEqual(item_annexes_json[0]['@type'], 'annex')
+        self.assertEqual(item_annexes_json[0]['UID'], item_annex.UID())
+        self.assertEqual(item_annexes_json[0]['file']['filename'], 'FILE.txt')
 
     def test_restapi_get_uid_extra_include_linked_items(self):
         """Test the extra_include=linked_items."""
@@ -460,9 +460,9 @@ class testServiceGetUid(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         json = response.json()
         self.assertEqual([elt['token'] for elt in json["category__choices"]],
-                         [u'development', u'events', u'research'])
+                         ['development', 'events', 'research'])
         self.assertEqual([elt['title'] for elt in json["associatedGroups__choices"]],
-                         [u'Developers', u'Vendors'])
+                         ['Developers', 'Vendors'])
         # fields that do not have a vocabulary are ignored
         self.assertFalse("title__choices" in json)
         # field organization.item_advice_states is not readable so not returned
@@ -471,7 +471,7 @@ class testServiceGetUid(BaseTestCase):
         # but field organization_type is readable so included
         self.assertEqual(
             json["extra_include_proposing_group"]["organization_type__choices"],
-            [{u'token': u'default', u'title': u'D\xe9faut'}])
+            [{'token': 'default', 'title': 'D\xe9faut'}])
 
         # query the MeetingConfig (include_choices on an AT)
         endpoint_url_pattern = "{0}/@get?UID={1}&include_choices_for=usedItemAttributes"
@@ -480,13 +480,13 @@ class testServiceGetUid(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         json = response.json()
         self.assertTrue(
-            {u'title': u'Description (description)', u'token': u'description'}
+            {'title': 'Description (description)', 'token': 'description'}
             in json["usedItemAttributes__choices"])
         self.assertTrue(
-            {u'title': u'Classifier (classifier)', u'token': u'classifier'}
+            {'title': 'Classifier (classifier)', 'token': 'classifier'}
             in json["usedItemAttributes__choices"])
         self.assertTrue(
-            {u'title': u'Checklist (textCheckList)', u'token': u'textCheckList'}
+            {'title': 'Checklist (text_check_list)', 'token': 'text_check_list'}
             in json["usedItemAttributes__choices"])
 
     def test_restapi_extra_include_config(self):

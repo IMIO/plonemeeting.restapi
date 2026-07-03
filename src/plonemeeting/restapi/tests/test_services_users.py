@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 from plonemeeting.restapi.tests.base import BaseTestCase
-from Products.PloneMeeting.tests.PloneMeetingTestCase import DEFAULT_USER_PASSWORD
+from plonemeeting.core.tests.PloneMeetingTestCase import DEFAULT_USER_PASSWORD
 
 import transaction
 
@@ -24,15 +24,15 @@ class testServicePMUsersGet(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
         json = response.json()
-        self.assertEqual(json["username"], u'pmManager')
-        self.assertEqual(json["email"], u'pmmanager@plonemeeting.org')
+        self.assertEqual(json["username"], 'pmManager')
+        self.assertEqual(json["email"], 'pmmanager@plonemeeting.org')
         # accessible as Manager
         self.api_session.auth = ("siteadmin", DEFAULT_USER_PASSWORD)
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
         json = response.json()
-        self.assertEqual(json["username"], u'pmManager')
-        self.assertEqual(json["email"], u'pmmanager@plonemeeting.org')
+        self.assertEqual(json["username"], 'pmManager')
+        self.assertEqual(json["email"], 'pmmanager@plonemeeting.org')
 
     def test_restapi_users_groups(self):
         """@users?extra_include=groups"""
@@ -41,7 +41,7 @@ class testServicePMUsersGet(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
         json = response.json()
-        self.assertEqual(json["username"], u'pmManager')
+        self.assertEqual(json["username"], 'pmManager')
         # extra_include=groups will return organizations of the user (any suffixes)
         self.assertEqual(len(json["extra_include_groups"]), 2)
         org_uids = [org["UID"] for org in json["extra_include_groups"]]
@@ -64,7 +64,7 @@ class testServicePMUsersGet(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
         json = response.json()
-        self.assertEqual(json["username"], u'pmManager')
+        self.assertEqual(json["username"], 'pmManager')
         # extra_include=configs will return MeetingConfigs the user may access
         self.assertEqual(len(json["extra_include_configs"]), 2)
         cfg_ids = [cfg["id"] for cfg in json["extra_include_configs"]]
@@ -84,7 +84,7 @@ class testServicePMUsersGet(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
         json = response.json()
-        self.assertEqual(json["username"], u'pmManager')
+        self.assertEqual(json["username"], 'pmManager')
         # extra_include=app_groups will return Plone groups
         group_tokens = [group["token"] for group in json["extra_include_app_groups"]]
         self.assertTrue(self.developers_creators in group_tokens)
@@ -101,7 +101,7 @@ class testServicePMUsersGet(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
         json = response.json()
-        self.assertEqual(json["username"], u'pmManager')
+        self.assertEqual(json["username"], 'pmManager')
         # extra_include=categories will return categories of every active configs
         self.assertEqual(len(json["extra_include_categories"]), 2)
         cfg_cat_ids = [cat["id"] for cat in json["extra_include_categories"][cfg_id]]
@@ -114,7 +114,7 @@ class testServicePMUsersGet(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
         json = response.json()
-        self.assertEqual(json["username"], u'pmManager')
+        self.assertEqual(json["username"], 'pmManager')
         self.assertEqual(len(json["extra_include_categories"]), 1)
 
     def test_restapi_users_classifiers(self):
@@ -130,7 +130,7 @@ class testServicePMUsersGet(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
         json = response.json()
-        self.assertEqual(json["username"], u'pmManager')
+        self.assertEqual(json["username"], 'pmManager')
         # extra_include=classifiers will return classifiers of every active configs
         self.assertEqual(len(json["extra_include_classifiers"]), 2)
         cfg_cat_ids = [cat["id"] for cat in json["extra_include_classifiers"][cfg_id]]
@@ -143,7 +143,7 @@ class testServicePMUsersGet(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         self.assertEqual(response.status_code, 200, response.content)
         json = response.json()
-        self.assertEqual(json["username"], u'pmManager')
+        self.assertEqual(json["username"], 'pmManager')
         self.assertEqual(len(json["extra_include_classifiers"]), 1)
 
 

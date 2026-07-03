@@ -7,7 +7,7 @@ from plone.restapi.interfaces import ISerializeToJson
 from plone.restapi.interfaces import ISerializeToJsonSummary
 from plonemeeting.restapi.serializer.base import BaseDXSerializeFolderToJson
 from plonemeeting.restapi.serializer.summary import PMBrainJSONSummarySerializer
-from Products.PloneMeeting.utils import get_dx_field
+from plonemeeting.core.utils import get_dx_field
 from zope.component import adapter
 from zope.component import queryMultiAdapter
 from zope.interface import implementer
