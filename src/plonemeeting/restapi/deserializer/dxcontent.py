@@ -188,9 +188,13 @@ class DeserializeFromJson(DXDeserializeFromJson):
                               error.get("field") is None)]
 
         # AT-compat validate_<fieldName> validators, a custom validator
-        # error replaces the DX schema errors for the same field
+        # error replaces the DX schema errors for the same field. A bulk
+        # deserialization can skip them: the data of a site that already
+        # accepted it is the reference, not the validators.
         custom_errors = []
-        for schema in iterSchemata(self.context):
+        schemas = () if self.request.get("skip_at_compat_validators") \
+            else iterSchemata(self.context)
+        for schema in schemas:
             for name in getFields(schema).keys():
                 at_name = _dx_to_at(name)
                 validator = getattr(self.context, "validate_%s" % at_name, None)
