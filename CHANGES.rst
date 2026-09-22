@@ -7,7 +7,12 @@ Version 1.x is for PloneMeeting 4.1.x, version 2.x is for PloneMeeting 4.2.x+
 2.8 (unreleased)
 ----------------
 
-- Nothing changed yet.
+- Only run the Archetypes compatibility validators (``validate_<field>``)
+  on the fields the payload carries when ``validate_all`` is off, the
+  same rule the schema fields follow. A bulk deserialization, the
+  Plone 4.3 -> 6.1 migration for example, does not have to satisfy a
+  validator for a field it does not set.
+  [aduchene]
 
 
 2.7 (2024-06-07)

@@ -198,6 +198,11 @@ class DeserializeFromJson(DXDeserializeFromJson):
                     validator = getattr(self.context, "validate_%s" % name, None)
                 if validator is None:
                     continue
+                if name not in data and not validate_all:
+                    # same rule as the schema fields: a field that the
+                    # payload does not carry is only checked when every
+                    # field is checked
+                    continue
                 if name in data:
                     value = data[name]
                 else:
