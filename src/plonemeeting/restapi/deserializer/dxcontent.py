@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
 
 from plone import api
+from plone.autoform.interfaces import WRITE_PERMISSIONS_KEY
 from plone.dexterity.utils import iterSchemata
 from plone.restapi.deserializer import json_body
 from plone.restapi.deserializer.dxcontent import DeserializeFromJson as DXDeserializeFromJson
 from plone.restapi.interfaces import IDeserializeFromJson
+from plone.supermodel.utils import mergedTaggedValueDict
 from plonemeeting.core.content.meetingconfig import _AT_CAMEL_TO_DX_SNAKE
 from plonemeeting.core.content.meetingconfig import _at_to_dx
 from plonemeeting.core.interfaces import IMeetingItem
@@ -81,8 +83,14 @@ class DeserializeFromJson(DXDeserializeFromJson):
                         setattr(context, name, list(value))
 
     def _need_update_local_roles(self, data):
-        """Do we need to update_local_roles before setting data on element?"""
-        return "internal_notes" in data or "internalNotes" in data
+        """Do we need to update_local_roles before setting data on element?
+           The local roles of the proposing group give the write permission
+           of a field like "decision" or "internal_notes"."""
+        write_permissions = {}
+        for schema in iterSchemata(self.context):
+            write_permissions.update(
+                mergedTaggedValueDict(schema, WRITE_PERMISSIONS_KEY))
+        return any(write_permissions.get(_at_to_dx(name)) for name in data)
 
     def __call__(self, validate_all=False, data=None, create=False,
                  mask_validation_errors=True):

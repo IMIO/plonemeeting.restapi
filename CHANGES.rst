@@ -7,6 +7,14 @@ Version 1.x is for PloneMeeting 4.1.x, version 2.x is for PloneMeeting 4.2.x+
 2.8 (unreleased)
 ----------------
 
+- When an item is created, ``DeserializeFromJson`` updates the local roles
+  of the item before it writes the data when the payload has a field with a
+  write permission (``decision``, ``internal_notes``...), not only
+  ``internal_notes``. The local roles of the proposing group give these
+  permissions. plonemeeting.core uses registered permission ids for the
+  field permissions, so plone.restapi checks them now.
+  [aduchene]
+
 - Only run the Archetypes compatibility validators (``validate_<field>``)
   on the fields the payload carries when ``validate_all`` is off, the
   same rule the schema fields follow. A bulk deserialization, the
