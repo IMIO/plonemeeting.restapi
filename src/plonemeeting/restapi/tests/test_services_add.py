@@ -1033,7 +1033,8 @@ class testServiceAddWithAnnexes(BaseTestCase):
 
 
 def test_suite():
-    from unittest import TestSuite, makeSuite
+    from plonemeeting.core.tests.PloneMeetingTestCase import makeSuite
+    from unittest import TestSuite
 
     suite = TestSuite()
     # add a prefix to avoid every PM tests to be executed
