@@ -6,7 +6,7 @@ from html import unescape as html_unescape
 from imio.helpers.content import uuidToObject
 from lxml.html.clean import Cleaner
 from plone import api
-from plone.restapi.deserializer import boolean_value
+from plonemeeting.core.utils import boolean_value
 from plone.restapi.interfaces import ISerializeToJson
 from plone.restapi.interfaces import ISerializeToJsonSummary
 from plonemeeting.restapi.config import INDEX_CORRESPONDENCES

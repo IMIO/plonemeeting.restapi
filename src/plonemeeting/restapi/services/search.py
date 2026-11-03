@@ -2,7 +2,7 @@
 
 from imio.restapi.services.search import SearchGet
 from plone import api
-from plone.restapi.deserializer import boolean_value
+from plonemeeting.core.utils import boolean_value
 from plonemeeting.restapi.config import CONFIG_ID_ERROR
 from plonemeeting.restapi.config import CONFIG_ID_NOT_FOUND_ERROR
 from plonemeeting.restapi.config import INDEX_CORRESPONDENCES

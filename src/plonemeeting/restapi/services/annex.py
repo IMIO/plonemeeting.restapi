@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 
-from plone.restapi.deserializer import boolean_value
+from plonemeeting.core.utils import boolean_value
 from plone.restapi.interfaces import IExpandableElement
 from plone.restapi.services import Service
 from plonemeeting.restapi.config import ANNEXES_FILTER_VALUES
