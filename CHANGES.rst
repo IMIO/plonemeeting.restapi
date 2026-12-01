@@ -7,6 +7,15 @@ Version 1.x is for PloneMeeting 4.1.x, version 2.x is for PloneMeeting 4.2.x+
 2.8 (unreleased)
 ----------------
 
+- A ``PATCH`` on an item runs the item bookkeeping of a save, like the
+  edit form: it updates the local roles, the groups in charge and the
+  committees, and adds the changed historized fields to the data changes
+  history. ``DeserializeFromJson`` calls ``MeetingItem._before_form_save``
+  and ``MeetingItem._after_form_save`` around the save when it reads the
+  data from the request body. A caller that gives the data, a bulk import
+  for example, gets no bookkeeping.
+  [aduchene]
+
 - When an item is created, ``DeserializeFromJson`` updates the local roles
   of the item before it writes the data when the payload has a field with a
   write permission (``decision``, ``internal_notes``...), not only

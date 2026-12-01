@@ -50,7 +50,9 @@ class DeserializeFromJson(DXDeserializeFromJson):
     - normalizes multi-valued field values stored as tuples by
       plonemeeting.core AT-compat code back to lists so zope.schema.List
       validation passes;
-    - handles the "ignore_validation_for" parameter.
+    - handles the "ignore_validation_for" parameter;
+    - runs the bookkeeping of a save (local roles, groups in charge,
+      committees, data changes history) when a service updates an item.
     """
 
     def _schema_field_names(self):
@@ -94,6 +96,10 @@ class DeserializeFromJson(DXDeserializeFromJson):
 
     def __call__(self, validate_all=False, data=None, create=False,
                  mask_validation_errors=True):
+        # the update service gives no data, the request body is the data.
+        # A caller that gives the data, a bulk import for example, does
+        # its own bookkeeping
+        is_update = data is None and not create
         if data is None:
             data = json_body(self.request)
         data = self._map_external_names(data)
@@ -122,6 +128,10 @@ class DeserializeFromJson(DXDeserializeFromJson):
         # attribute set (z3c.form datamanager) would not
         manually_linked = data.pop("manually_linked_items", None)
 
+        if is_update:
+            # same bookkeeping as the edit form, around the save
+            self.context._before_form_save()
+
         result = super(DeserializeFromJson, self).__call__(
             validate_all=validate_all, data=data, create=create,
             mask_validation_errors=mask_validation_errors)
@@ -135,6 +145,9 @@ class DeserializeFromJson(DXDeserializeFromJson):
                 # synchronization is deferred to after the add (see the
                 # _dx_aware_add service helper)
                 self.request.set("_pm_pending_manually_linked", manually_linked)
+
+        if is_update:
+            self.context._after_form_save()
 
         return result
 
