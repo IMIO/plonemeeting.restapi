@@ -931,7 +931,7 @@ class testServiceAddWithAnnexes(BaseTestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
             response.json(),
-            {u'message': u"[{'message': 'You must select a PDF file!', "
+            {u'message': u"[{'message': 'You must select a file in one of these formats: ${formats}!', "
                          u"'error': 'ValidationError'}]",
              u'type': u'BadRequest'}
         )
