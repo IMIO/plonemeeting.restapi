@@ -7,7 +7,12 @@ Version 1.x is for PloneMeeting 4.1.x, version 2.x is for PloneMeeting 4.2.x+
 2.16 (unreleased)
 -----------------
 
-- Nothing changed yet.
+- Fixed `StringFieldSerializer` when value is `None` and field has a vocabulary,
+  `DisplayList.getValue` raised a `TypeError`, this was the case for an item
+  created with `category=None` (when `category` is not used), it broke the
+  `@item` endpoint (POST reply and GET). `None` is now returned as is, like
+  `plone.restapi` `ChoiceFieldSerializer` does for DX `Choice` fields.
+  [gbastien]
 
 
 2.15 (2026-11-26)

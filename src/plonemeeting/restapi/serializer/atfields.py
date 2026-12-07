@@ -22,7 +22,8 @@ class StringFieldSerializer(DefaultFieldSerializer):
     """Manage vocabulary for StringField."""
     def __call__(self):
         value = super(StringFieldSerializer, self).__call__()
-        if self.field.vocabulary or self.field.vocabulary_factory:
+        # like plone.restapi ChoiceFieldSerializer, an empty value (None) is returned as is
+        if value is not None and (self.field.vocabulary or self.field.vocabulary_factory):
             vocab = self.field.Vocabulary(self.context)
             value = {"token": value, "title": vocab.getValue(value)}
         return json_compatible(value)

@@ -169,6 +169,33 @@ class testServiceAdd(BaseTestCase):
         # optional field not enabled was ignored
         self.assertFalse(item.getNotes())
 
+    def test_restapi_add_item_category_none(self):
+        """When category is not used, an item may be created with category=None,
+           the item is created and serialized, by POST reply and by GET @item."""
+        cfg = self.meetingConfig
+        self.assertFalse("category" in cfg.getUsedItemAttributes())
+        self.changeUser("pmManager")
+        endpoint_url = "{0}/@item".format(self.portal_url)
+        json = {
+            "config_id": cfg.getId(),
+            "proposingGroup": self.developers_uid,
+            "title": "My item",
+            "category": None,
+        }
+        response = self.api_session.post(endpoint_url, json=json)
+        transaction.begin()
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertIsNone(response.json()["category"])
+        pmFolder = self.getMeetingFolder()
+        item = pmFolder.objectValues()[-1]
+        self.assertIsNone(item.getCategory())
+        endpoint_url = "{0}/@item?UID={1}&fullobjects&extra_include=category".format(
+            self.portal_url, item.UID())
+        response = self.api_session.get(endpoint_url)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertIsNone(response.json()["category"])
+        self.assertEqual(response.json()["extra_include_category"], {})
+
     def test_restapi_add_item_org_fields(self):
         """When creating an item, values for fields storing organization
            uids may receive organizations ids instead to ease use by externals."""
