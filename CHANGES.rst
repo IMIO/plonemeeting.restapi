@@ -4,7 +4,7 @@ Changelog
 Version 1.x is for PloneMeeting 4.1.x, version 2.x is for PloneMeeting 4.2.x+
 
 
-2.16 (unreleased)
+2.16 (2026-12-08)
 -----------------
 
 - Fixed `StringFieldSerializer` when value is `None` and field has a vocabulary,
