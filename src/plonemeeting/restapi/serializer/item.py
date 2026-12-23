@@ -61,6 +61,10 @@ class BaseSerializeItemToJson(object):
             elif mode == "predecessors":
                 linked_items += self.context.get_predecessors(
                     only_viewable=True, include_successors=False)
+            elif mode == "successor":
+                successor = self.context.get_successor(unrestricted=False)
+                if successor:
+                    linked_items.append(successor)
             elif mode == "successors":
                 linked_items += self.context.get_successors(unrestricted=False)
             elif mode == "every_successors":

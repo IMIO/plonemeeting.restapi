@@ -7,7 +7,10 @@ Version 1.x is for PloneMeeting 4.1.x, version 2.x is for PloneMeeting 4.2.x+
 2.17 (unreleased)
 -----------------
 
-- Nothing changed yet.
+- Added mode `successor` for `@item extra_include=linked_items`
+  (`extra_include_linked_items_mode=successor`), it will return the last
+  successor of the item, completed tests with the various modes.
+  [gbastien]
 
 
 2.16 (2026-12-08)

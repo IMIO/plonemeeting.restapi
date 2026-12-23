@@ -430,7 +430,7 @@ class TestServiceGetUid(BaseTestCase):
             [cfg2_item_uid])
 
         # we may ask specific linked items: "manual", "predecessor",
-        # "predecessors", "successors" and every_successors"
+        # "predecessors", "successor", "successors" and "every_successors"
         # manual
         endpoint_url += "&extra_include_linked_items_mode=manual"
         response = self.api_session.get(endpoint_url)
@@ -461,8 +461,21 @@ class TestServiceGetUid(BaseTestCase):
         self.assertEqual(
             [linked_item['UID'] for linked_item in json["extra_include_linked_items"]],
             [item_uid, new_item_uid])
+        # successor, no successor for cfg2_item
+        endpoint_url = endpoint_url.replace("predecessors", "successor")
+        response = self.api_session.get(endpoint_url)
+        json = response.json()
+        self.assertEqual(json['extra_include_linked_items_items_total'], 0)
+        self.assertEqual(json["extra_include_linked_items"], [])
+        # get successor for item
+        response = self.api_session.get(endpoint_url.replace(cfg2_item_uid, item_uid))
+        json = response.json()
+        self.assertEqual(json['extra_include_linked_items_items_total'], 1)
+        self.assertEqual(
+            [linked_item['UID'] for linked_item in json["extra_include_linked_items"]],
+            [new_item_uid])
         # successors, no successors for cfg2_item
-        endpoint_url = endpoint_url.replace("predecessors", "successors")
+        endpoint_url = endpoint_url.replace("successor", "successors")
         response = self.api_session.get(endpoint_url)
         json = response.json()
         self.assertEqual(json['extra_include_linked_items_items_total'], 0)
@@ -489,6 +502,68 @@ class TestServiceGetUid(BaseTestCase):
         response = self.api_session.get(endpoint_url)
         json = response.json()
         self.assertTrue('proposingGroup' in json["extra_include_linked_items"][0])
+
+        # when item has several successors, "successor" is the last one
+        transaction.begin()
+        last_item = item.clone(setCurrentAsPredecessor=True)
+        last_item_uid = last_item.UID()
+        transaction.commit()
+        mode_url_pattern = endpoint_url_pattern + "&extra_include_linked_items_mode={2}"
+        for uid, mode, expected in (
+            # first item of the chain
+            (item_uid, "auto", [new_item_uid, cfg2_item_uid, last_item_uid]),
+            (item_uid, "manual", [item2_uid, item3_uid]),
+            (item_uid, "predecessor", []),
+            (item_uid, "predecessors", []),
+            (item_uid, "successor", [last_item_uid]),
+            (item_uid, "successors", [new_item_uid, last_item_uid]),
+            (item_uid, "every_successors", [new_item_uid, cfg2_item_uid, last_item_uid]),
+            # item in the middle of the chain
+            (new_item_uid, "auto", [item_uid, cfg2_item_uid]),
+            (new_item_uid, "manual", []),
+            (new_item_uid, "predecessor", [item_uid]),
+            (new_item_uid, "predecessors", [item_uid]),
+            (new_item_uid, "successor", [cfg2_item_uid]),
+            (new_item_uid, "successors", [cfg2_item_uid]),
+            (new_item_uid, "every_successors", [cfg2_item_uid]),
+            # last item of the chain
+            (cfg2_item_uid, "auto", [item_uid, new_item_uid]),
+            (cfg2_item_uid, "manual", []),
+            (cfg2_item_uid, "predecessor", [new_item_uid]),
+            (cfg2_item_uid, "predecessors", [item_uid, new_item_uid]),
+            (cfg2_item_uid, "successor", []),
+            (cfg2_item_uid, "successors", []),
+            (cfg2_item_uid, "every_successors", []),
+            # an unknown mode is ignored
+            (item_uid, "unknown", []),
+        ):
+            response = self.api_session.get(
+                mode_url_pattern.format(self.portal_url, uid, mode))
+            json = response.json()
+            self.assertEqual(
+                [linked_item['UID'] for linked_item in json["extra_include_linked_items"]],
+                expected, (uid, mode))
+            self.assertEqual(
+                json['extra_include_linked_items_items_total'], len(expected), (uid, mode))
+        # several modes, items are returned in the order of given modes
+        several_modes_url = mode_url_pattern.format(
+            self.portal_url, new_item_uid, "successor") + \
+            "&extra_include_linked_items_mode=predecessor"
+        response = self.api_session.get(several_modes_url)
+        json = response.json()
+        self.assertEqual(json['extra_include_linked_items_items_total'], 2)
+        self.assertEqual(
+            [linked_item['UID'] for linked_item in json["extra_include_linked_items"]],
+            [cfg2_item_uid, item_uid])
+        # a mode may be combined with a filter
+        response = self.api_session.get(
+            several_modes_url + "&extra_include_linked_items_type={0}".format(
+                cfg2.getItemTypeName()))
+        json = response.json()
+        self.assertEqual(json['extra_include_linked_items_items_total'], 1)
+        self.assertEqual(
+            [linked_item['UID'] for linked_item in json["extra_include_linked_items"]],
+            [cfg2_item_uid])
 
     def test_restapi_get_uid_include_choices_for(self):
         """Test parameter include_choices_for that receives a list of field names
